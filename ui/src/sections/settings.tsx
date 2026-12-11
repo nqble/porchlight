@@ -64,7 +64,7 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
 
         <div class="flex flex-col gap-6 px-6 py-5">
           <Group title="Appearance">
-            <Row stack title="Theme" sub="Match Windows follows your PC's light or dark mode">
+            <Row stack title="Theme">
               <Segmented
                 value={theme}
                 onChange={pickTheme}
@@ -75,7 +75,7 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
                 ]}
               />
             </Row>
-            <Row title="Start with Windows" sub="Runs quietly in the tray after you sign in">
+            <Row title="Start with Windows">
               <Switch on={autostart} onChange={(v) => auto.mutate(v)} label="Start with Windows" />
             </Row>
           </Group>
@@ -93,14 +93,11 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
                 ]}
               />
             </Row>
-            <Row
-              title="Listen for nearby Wi-Fi"
-              sub="Checks for fake copies of your Wi-Fi. Needs Wi-Fi turned on; it only listens"
-            >
+            <Row title="Listen for nearby Wi-Fi" sub="Spots fake copies of your Wi-Fi. Needs Wi-Fi turned on">
               <Switch on={s.wifiListen} onChange={(v) => set({ wifiListen: v })} label="Listen for nearby Wi-Fi" />
             </Row>
             {s.wifiListen && ssids.length > 0 && (
-              <Row title="Your Wi-Fi network" sub="The one to protect from copies">
+              <Row title="Your Wi-Fi network">
                 <select
                   class="h-8 max-w-44 rounded-md border border-gray-200 bg-white px-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
                   value={data.wifi.homeSsid ?? ''}
@@ -116,10 +113,10 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
           </Group>
 
           <Group title="Notifications">
-            <Row title="A new device joins" sub="The first time a device is ever seen">
+            <Row title="A new device joins">
               <Switch on={s.notifyNew} onChange={(v) => set({ notifyNew: v })} label="New device notifications" />
             </Row>
-            <Row title="Security warnings" sub="Fake Wi-Fi, router impersonation, risky services, DNS changes">
+            <Row title="Security warnings">
               <Switch
                 on={s.notifySecurity}
                 onChange={(v) => set({ notifySecurity: v })}
@@ -143,7 +140,7 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
           <Group title="Online checks" note="Checks that leave your home network">
             <Row
               title="Privacy check every 6 hours"
-              sub="Uses Mullvad's free public check (am.i.mullvad.net) to see which DNS servers answer you and which address the internet sees"
+              sub="Your public address, provider and who answers your lookups, from am.i.mullvad.net"
             >
               <Switch
                 on={s.onlineChecks}
@@ -153,14 +150,14 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
             </Row>
             <Row
               title="Nightly speed test"
-              sub="Built in, nothing to install: about 20 seconds with Cloudflare's free speed test, between 2 and 5 AM. Results stay on this PC"
+              sub="About 20 seconds between 2 and 5 AM, with Cloudflare's free speed test"
             >
               <Switch on={s.speedTest} onChange={(v) => set({ speedTest: v })} label="Nightly speed test" />
             </Row>
           </Group>
 
           <Group title="Your data" note="Everything stays on this PC">
-            <Row title="Export to a spreadsheet" sub="Device list and daily history as CSV files, saved in Downloads">
+            <Row title="Export to a spreadsheet" sub="CSV files, saved in Downloads">
               <button
                 class="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-sm font-medium hover:bg-gray-50 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:bg-neutral-800"
                 disabled={exp.isPending || !inTauri}
@@ -196,7 +193,7 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
               }
             }}
           >
-            Porchlight {data.version} · open source · runs only on this PC
+            Porchlight {data.version} · open source
           </p>
         </div>
       </div>
@@ -221,11 +218,8 @@ function UpdatesGroup({
   const percent = progress && progress[1] ? Math.round((progress[0] / progress[1]) * 100) : null;
   const failed = install.isError ? install.error : check.isError ? check.error : null;
   return (
-    <Group title="Updates" note={`You have version ${data.version}`}>
-      <Row
-        title="Check for updates once a day"
-        sub="Asks GitHub whether a newer Porchlight is out. Nothing about your network is sent, and nothing installs until you click Update now"
-      >
+    <Group title="Updates">
+      <Row title="Check for updates once a day" sub="Installs only when you click Update now">
         <Switch
           on={settings.updateCheck}
           onChange={(v) => set({ updateCheck: v })}

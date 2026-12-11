@@ -167,7 +167,7 @@ function Dash({ data }: { data: Dashboard }) {
             <Kpi
               label="New this week"
               value={fresh.length}
-              hint={fresh.length ? 'Check you know them' : 'Nothing new joined'}
+              hint={fresh.length ? fresh.map((d) => label(d)).join(', ') : 'Nothing new joined'}
               tone={fresh.length ? 'warn' : undefined}
               onClick={() => setTab('devices')}
             />
@@ -188,9 +188,9 @@ function Dash({ data }: { data: Dashboard }) {
               hint={busiest ? `About ${busiest.avg} devices online` : 'Needs a few days of scans'}
             />
           </div>
-          <SectionHead title="Safety checks" note="All run on their own; you only need to act on red" />
+          <SectionHead title="Safety checks" />
           <SafetyChecks data={data} onGo={setTab} />
-          <SectionHead title="Recent activity" note="When devices connect to and disconnect from your network" />
+          <SectionHead title="Recent activity" />
           <Feed data={data} p={p} onOpen={setOpenMac} />
         </div>
       )}
@@ -219,10 +219,7 @@ function Dash({ data }: { data: Dashboard }) {
       {tab === 'internet' && (
         <div class="appear">
           <section class="mb-8">
-            <SectionHead
-              title="Connection"
-              note={h.lastCheck ? `Checked every minute · last ${fmtTime(h.lastCheck)}` : 'Checked every minute'}
-            />
+            <SectionHead title="Connection" note={h.lastCheck ? `Checked ${fmtTime(h.lastCheck)}` : undefined} />
             <div class="grid grid-cols-[minmax(0,1fr)_340px] gap-6 max-[1100px]:grid-cols-1">
               <div class={`${card} p-5`}>
                 <ResponseChart h={h} now={Date.now()} />
@@ -442,10 +439,7 @@ function Verdict({ data, fresh, onOpen }: { data: Dashboard; fresh: Device[]; on
 function Footer({ data, scans }: { data: Dashboard; scans: number }) {
   return (
     <footer class="flex items-center justify-between gap-4 border-t border-gray-200 pt-4 pb-2 text-xs text-gray-500 dark:border-neutral-800 dark:text-neutral-400">
-      <span>
-        Scans every {data.settings.scanMinutes === 60 ? 'hour' : `${data.settings.scanMinutes} minutes`} and checks the
-        internet every minute. Everything stays on this PC.
-      </span>
+      <span>Everything stays on this PC</span>
       <span class="num">
         Router {data.status.router || '—'} · {scans} scans this week
       </span>

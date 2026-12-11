@@ -38,7 +38,25 @@ npm run version:set -- 1.1.0   # before a release: the version everywhere (docs/
    expert.
 6. **Home network only** (decision 0001): no checks of the PC itself beyond where its traffic goes (DNS, hosts file).
 
-## 2. Code shape
+## 2. Wording in the window
+
+The window should read lean: the data speaks, text only fills a gap. Before adding a line, check that it says
+something nobody can see already.
+
+- **No hint that repeats its title or value.** "Theme" needs no "Choose light or dark"; "Unchanged · Quad9" needs no
+  "This is normal". A heading gets a note only when it adds a fact (a time, a count), never a description.
+- **Say a thing once per screen.** "Everything stays on this PC", how often scans run, and what a check does live in
+  one place (the footer, Settings or PRIVACY.md), not under every card.
+- **No explainer paragraphs under cards.** If a result needs explaining, the result's own line says it; background
+  belongs in the README.
+- **Short:** a setting's description is one line (under about 60 characters, no full stop); an empty state is one
+  sentence; a button is a verb and its object ("Test now", "Check now").
+- **Alerts and notifications** keep the three parts from principle 5 (what happened, why it matters, what to do), each
+  once and in one sentence where possible. Give one concrete action; "ask someone who knows networks" only when there
+  is no action the reader can take.
+- **Plain words over terms.** If a technical word is needed (DNS, UPnP), the title says what it means in practice.
+
+## 3. Code shape
 
 - **Formatting is automatic:** `npm run format` before every commit; CI rejects unformatted code.
 - **Small files with one job.** Keep files under about 400 lines. Rust: `commands/` (what the window can ask),
@@ -48,7 +66,7 @@ npm run version:set -- 1.1.0   # before a release: the version everywhere (docs/
 - **Short functions, early returns, descriptive names.** Name magic numbers as constants.
 - **No dead code, no commented-out code, no duplicate helpers.** Search for an existing helper first.
 
-## 3. Comments and docs
+## 4. Comments and docs
 
 - **Each file starts with a short header:** what it is for, and where related code lives.
 - **Explain why, not what.** Keep comments true when the code changes.
@@ -59,7 +77,7 @@ npm run version:set -- 1.1.0   # before a release: the version everywhere (docs/
 - **Keep docs true:** a change that makes README, `docs/`, PRIVACY.md or CHANGELOG.md wrong fixes them in the same
   commit.
 
-## 4. Commits
+## 5. Commits
 
 - **Small, focused commits** in [Conventional Commits](https://www.conventionalcommits.org) style: `type(scope): summary`,
   lower case, under ~72 characters (`fix(scan): ...`, `feat(wifi): ...`, `docs: ...`).

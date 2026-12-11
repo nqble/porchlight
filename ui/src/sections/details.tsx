@@ -114,12 +114,7 @@ export function DeviceDetails({ d, p, now, onClose }: { d: Device; p: Presence; 
             <label class="flex cursor-pointer items-center justify-between gap-4 rounded-lg border border-gray-200/70 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900">
               <span class="flex items-center gap-3">
                 <Icon name="bell" class="size-4 text-gray-500 dark:text-neutral-400" />
-                <span>
-                  <span class="block text-sm font-medium">Tell me when it joins</span>
-                  <span class="block text-xs text-gray-500 dark:text-neutral-400">
-                    A notification each time it comes back on the Wi-Fi
-                  </span>
-                </span>
+                <span class="text-sm font-medium">Tell me when it joins</span>
               </span>
               <Switch
                 on={watching}
@@ -412,9 +407,7 @@ function Services({ d }: { d: Device }) {
   return (
     <Block title="Open services" action={action}>
       {ports === null ? (
-        <p class="text-sm text-gray-500 dark:text-neutral-400">
-          Not checked yet. Each device is checked when it first joins and once a week (the router every day).
-        </p>
+        <p class="text-sm text-gray-500 dark:text-neutral-400">Not checked yet.</p>
       ) : !ports.length ? (
         <p class="flex items-center gap-2 text-sm">
           <Icon name="ok" class="size-4 text-good" />
@@ -458,8 +451,7 @@ function Services({ d }: { d: Device }) {
       )}
       {ports?.some((o) => o.risky) && (
         <p class="mt-3 rounded-md bg-rose-50/70 px-3 py-2 text-xs text-rose-800 dark:bg-rose-950/30 dark:text-rose-200">
-          What to do: update the device's app or firmware, turn the feature off in its settings if you can, or move it
-          to your guest Wi-Fi. Ask someone who knows networks if you're unsure.
+          Update the device's app or firmware, turn the feature off in its settings, or move it to your guest Wi-Fi.
         </p>
       )}
       {check.isError && (
@@ -497,10 +489,7 @@ function Addresses({ d }: { d: Device }) {
         <p class="mt-3 border-t border-gray-100 pt-3 text-xs text-gray-500 dark:border-neutral-800 dark:text-neutral-400">
           Hardware address <span class="num font-medium text-gray-700 dark:text-neutral-300">{d.mac}</span>
           {isPrivateMac(d.mac) && (
-            <span class="block mt-1">
-              This is a private address the device made up, so the maker isn't known. Phones and tablets do this by
-              default.
-            </span>
+            <span class="block mt-1">A private address the device made up, so the maker isn't known.</span>
           )}
         </p>
       )}

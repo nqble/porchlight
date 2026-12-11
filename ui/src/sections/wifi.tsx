@@ -213,9 +213,9 @@ export function WifiSignal({ w, scanMinutes }: { w: Wifi; scanMinutes: number })
         </span>
         <span class="max-w-md text-xs text-gray-500 dark:text-neutral-400">
           {w.state === 'off'
-            ? 'This PC uses its cable. To check for fake copies of your Wi-Fi and see its signal here, turn Wi-Fi on from the network icon on the taskbar, without connecting. It only listens.'
+            ? 'Turn Wi-Fi on from the taskbar (no need to connect) to check for fake copies of your Wi-Fi.'
             : w.state === 'disabled'
-              ? 'Turn on “Listen for nearby Wi-Fi” in Settings to check for fake copies of your Wi-Fi.'
+              ? 'Turn on “Listen for nearby Wi-Fi” in Settings.'
               : 'The next scan listens for nearby Wi-Fi networks.'}
         </span>
       </div>

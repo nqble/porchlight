@@ -136,7 +136,7 @@ pub(crate) async fn router_guard(app: &AppHandle, t: i64, router: Ipv4Addr, foun
     {
         let body = format!(
             "The device at {} answers with your router's hardware address ({rmac}). Someone on your Wi-Fi may be trying to \
-             listen in on your traffic. Turn off devices you don't recognize, change the Wi-Fi password, and ask someone who knows networks to take a look.",
+             listen in on your traffic. Turn off devices you don't recognize and change the Wi-Fi password.",
             f.ip
         );
         if state
@@ -161,7 +161,7 @@ pub(crate) async fn router_guard(app: &AppHandle, t: i64, router: Ipv4Addr, foun
                 if oip == rip {
                     let body = format!(
                         "Your router's hardware address changed from {omac} to {rmac}. That's expected if you got a new router \
-                         or your internet provider replaced it. If not, a device may be impersonating it: ask someone who knows networks to take a look."
+                         or your internet provider replaced it. If not, a device may be impersonating it."
                     );
                     if state
                         .store
@@ -256,7 +256,7 @@ pub(crate) async fn check_device_ports(app: &AppHandle, d: &Device) -> Result<Ve
     if !risky.is_empty() {
         let name = device_label(d);
         let body = format!(
-            "{name} ({}) has {} open. Attackers look for this on home networks. Open Porchlight to see what it means and what to do.",
+            "{name} ({}) has {} open. Attackers look for this on home networks.",
             d.ip,
             risky.join(" and ")
         );

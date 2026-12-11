@@ -203,7 +203,7 @@ export function ResponseChart({ h, now }: { h: Health; now: number }) {
       <div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-gray-500 dark:text-neutral-400">
         <span class="flex items-center gap-1.5">
           <i class="inline-block h-0.5 w-4 rounded bg-brand-600 dark:bg-brand-400" />
-          Internet (time to reach Cloudflare)
+          Internet
         </span>
         <span class="flex items-center gap-1.5">
           <i class="inline-block h-0.5 w-4 rounded bg-gray-400 dark:bg-neutral-500" />
@@ -213,7 +213,6 @@ export function ResponseChart({ h, now }: { h: Health; now: number }) {
           <i class="inline-block h-2.5 w-3 rounded-sm bg-rose-100 dark:bg-rose-900/60" />
           Outage
         </span>
-        <span class="ml-auto">Lower is faster</span>
       </div>
     </div>
   );
@@ -268,7 +267,7 @@ export function History({ daily }: { daily: DayStat[] }) {
   if (daily.length < 2)
     return (
       <div ref={ref} class="py-10 text-center text-sm text-gray-500 dark:text-neutral-400">
-        Fills in day by day. Each day is kept for good, so trends show up over the months.
+        Fills in day by day.
       </div>
     );
   // every day from the first to today, gaps included

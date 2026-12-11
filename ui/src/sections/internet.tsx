@@ -131,16 +131,12 @@ export function SpeedCard({ data }: { data: Dashboard }) {
               )}
             </div>
             <SpeedChart pts={pts} />
-            {pts.length < 2 && (
-              <p class="mt-1 text-xs text-gray-500 dark:text-neutral-400">
-                One test so far. A test runs every night, and the lines build up from there.
-              </p>
-            )}
+            {pts.length < 2 && <p class="mt-1 text-xs text-gray-500 dark:text-neutral-400">One test so far.</p>}
           </>
         ) : (
           <p class="text-sm text-gray-500 dark:text-neutral-400">
             {data.settings.speedTest
-              ? 'The first test runs tonight, or press Test now. It takes about 25 seconds.'
+              ? 'First test tonight, or press Test now.'
               : 'The nightly speed test is off (Settings).'}
           </p>
         )}
@@ -151,10 +147,6 @@ export function SpeedCard({ data }: { data: Dashboard }) {
             {last.server ? ` · server ${last.server}` : ''}
           </p>
         )}
-        <p class="mt-3 text-xs text-gray-500 dark:text-neutral-400">
-          Measured from this PC with Cloudflare's free speed test. On Wi-Fi it can read lower than your internet plan; a
-          cable shows what the line itself delivers.
-        </p>
       </div>
     </div>
   );
@@ -326,11 +318,11 @@ export function PrivacyCard({ data }: { data: Dashboard }) {
               </div>
               <div class="text-xs text-gray-500 dark:text-neutral-400">
                 {dnsOk
-                  ? `Answered by ${[...new Set(o.dnsServers.map((d) => d.name))].join(', ')}. Your internet provider can't see which websites you look up.`
+                  ? `Answered by ${[...new Set(o.dnsServers.map((d) => d.name))].join(', ')}`
                   : dnsOk === false
                     ? mullvadSet
-                      ? `Answered by ${[...new Set(others.map((d) => d.organization || d.name))].join(', ')}. Something (a VPN, browser setting or app) is going around your Mullvad setting.`
-                      : 'Whoever answers your lookups can see which websites you visit. Encrypted DNS (DNS over HTTPS) keeps your internet provider from seeing them.'
+                      ? `Answered by ${[...new Set(others.map((d) => d.organization || d.name))].join(', ')}. A VPN, browser setting or app may be going around it.`
+                      : ''
                     : 'Runs once a day.'}
               </div>
             </div>
@@ -363,9 +355,6 @@ export function PrivacyCard({ data }: { data: Dashboard }) {
           {o.error && <p class="px-5 py-3 text-xs text-amber-700 dark:text-amber-300">{o.error}</p>}
         </div>
       )}
-      <p class="border-t border-gray-100 px-5 py-2.5 text-[11px] text-gray-500 dark:border-neutral-800 dark:text-neutral-400">
-        A new address now and then is normal; a different provider is worth a look.
-      </p>
     </div>
   );
 }
@@ -428,9 +417,6 @@ export function RouterCard({ data }: { data: Dashboard }) {
               </ul>
             </>
           )}
-          <p class="mt-3 text-xs text-gray-500 dark:text-neutral-400">
-            Checked daily from inside your home. Firmware and WPS can only be seen on the router's admin page.
-          </p>
         </RouterPart>
         <PortOpenings data={data} />
         <Handout data={data} />
@@ -463,10 +449,7 @@ function PortOpenings({ data }: { data: Dashboard }) {
   return (
     <RouterPart title="Ports opened by devices" when={u.checked}>
       {u.state === 'off' ? (
-        <p>
-          Your router didn't answer a UPnP search, so it most likely doesn't let devices open ports by themselves (UPnP
-          looks off). If you turned UPnP on, press Check now.
-        </p>
+        <p>UPnP looks off: devices can't open ports on the router by themselves.</p>
       ) : u.state === 'error' ? (
         <p class="text-gray-500 dark:text-neutral-400">Couldn't ask the router: {u.error}</p>
       ) : u.state !== 'ok' ? (
@@ -492,10 +475,6 @@ function PortOpenings({ data }: { data: Dashboard }) {
           ))}
         </ul>
       )}
-      <p class="mt-3 text-xs text-gray-500 dark:text-neutral-400">
-        Devices can ask the router to open a port to the internet. Game consoles and video calls do this on purpose;
-        you're told when a device opens a new one.
-      </p>
     </RouterPart>
   );
 }
@@ -515,7 +494,7 @@ function Handout({ data }: { data: Dashboard }) {
             that take an address from it can be redirected.
           </p>
           <p class="mt-2 text-xs text-gray-500 dark:text-neutral-400">
-            If you set one up on purpose (a Pi-hole or a NAS), say so and it won't alert again:
+            Set up on purpose (a Pi-hole or a NAS)? Mark it to stop alerts:
           </p>
           <div class="mt-1.5 flex flex-wrap gap-2">
             {others.map((ip) => (
@@ -531,7 +510,7 @@ function Handout({ data }: { data: Dashboard }) {
           )}
         </>
       ) : h.state === 'ok' ? (
-        <p>Only your router answered, as it should.</p>
+        <p>Only your router answered.</p>
       ) : h.state === 'unavailable' ? (
         <p class="text-gray-500 dark:text-neutral-400">
           No answer reached this PC this time, so it couldn't tell. It tries again within the hour.
@@ -557,10 +536,6 @@ function Handout({ data }: { data: Dashboard }) {
           </div>
         )}
       </dl>
-      <p class="mt-3 text-xs text-gray-500 dark:text-neutral-400">
-        Asked once an hour. A second device handing out addresses, or the router's DNS changing on its own, can mean
-        someone is redirecting your traffic.
-      </p>
     </RouterPart>
   );
 }

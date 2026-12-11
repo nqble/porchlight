@@ -411,8 +411,7 @@ export function Feed({ data, p, onOpen }: { data: Dashboard; p: Presence; onOpen
       </div>
       {items.length > 0 && (
         <p class="mt-2 mb-10 text-xs text-gray-500 dark:text-neutral-400">
-          "Disconnected" means it stopped answering scans: turned off, asleep (phones often drop Wi-Fi to save battery)
-          or away from home. Scans run every {data.settings.scanMinutes} minutes, so times are within that.
+          Times are within {data.settings.scanMinutes} minutes, the time between scans.
         </p>
       )}
     </>

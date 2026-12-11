@@ -93,7 +93,7 @@ pub(crate) async fn online_checks(app: &AppHandle) -> bool {
                     if prev.provider != p.provider && !p.provider.is_empty() {
                         let body = format!(
                             "Your internet now reaches the world through {} instead of {}. Fine if you turned on a VPN or changed \
-                             providers; if not, something may be rerouting your traffic. Ask someone who knows networks to take a look.", p.provider, prev.provider);
+                             providers; if not, something may be rerouting your traffic.", p.provider, prev.provider);
                         if s.add_alert(t, "isp-changed", None, "Your internet provider looks different", &body)
                             .await
                             .unwrap_or(false)
@@ -145,7 +145,7 @@ pub(crate) async fn online_checks(app: &AppHandle) -> bool {
                     .collect();
                 let body = format!(
                     "This PC is set to look up websites through Mullvad, but some lookups were answered by {}. A VPN, browser \
-                     setting or app may be going around it. Ask someone who knows networks to take a look.", who.join(", "));
+                     setting or app may be going around it.", who.join(", "));
                 if s.add_alert(t, "dns-leak", None, "Your private DNS is being bypassed", &body)
                     .await
                     .unwrap_or(false)

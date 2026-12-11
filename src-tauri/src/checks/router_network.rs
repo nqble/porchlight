@@ -162,8 +162,8 @@ pub(crate) async fn upnp_check(app: &AppHandle, t: i64, my_ip: Ipv4Addr, router:
                 };
                 let body = format!(
                     "{name} ({}) asked your router to open {} port {} to the internet{called}. Game consoles, video calls and \
-                     some apps do this on purpose. If you don't recognize it, ask someone who knows networks to take a look; turning off UPnP in the \
-                     router's settings stops all of these.",
+                     some apps do this on purpose. Turning off UPnP in the router's \
+                     settings stops all of these.",
                     m.internal_client, m.protocol, m.external_port
                 );
                 let title = format!("{name} opened a port on your router");
@@ -206,7 +206,7 @@ pub(crate) async fn dhcp_check(app: &AppHandle, t: i64, info: &scan::NetInfo, fo
         let (mac, name) = who_at(&devices, &ps.to_string());
         let body = format!(
             "This PC got its network address from {name} ({ps}), not from your router ({rs}). That device can redirect \
-             this PC's traffic and website lookups. Unplug devices you don't recognize, then ask someone who knows networks to take a look."
+             this PC's traffic and website lookups. Unplug devices you don't recognize."
         );
         if s.add_alert(
             t,
@@ -272,7 +272,7 @@ pub(crate) async fn dhcp_check(app: &AppHandle, t: i64, info: &scan::NetInfo, fo
                     let body = format!(
                         "{name} ({}) answered a request for a network address, as only your router ({rs}) should. It offered {}{sends}. \
                          Devices that take an address from it can have their traffic and website lookups redirected. Unplug devices \
-                         you don't recognize and ask someone who knows networks to take a look.",
+                         you don't recognize.",
                         o.from, o.offered
                     );
                     if s.add_alert(
@@ -305,7 +305,7 @@ pub(crate) async fn dhcp_check(app: &AppHandle, t: i64, info: &scan::NetInfo, fo
                             let body = format!(
                                 "Your router now tells devices to look up websites through {} instead of {}. If you didn't change this in \
                                  the router's settings, someone else may have: sign in to the router ({rs}), check its DNS setting and change \
-                                 its admin password, or ask someone who knows networks to take a look.",
+                                 its admin password.",
                                 now_dns.replace(',', ", "), old.replace(',', ", ")
                             );
                             // if it couldn't be saved, keep the old one so it's reported next time
