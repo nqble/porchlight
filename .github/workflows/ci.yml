@@ -1,0 +1,42 @@
+name: CI
+
+# Every pull request, and every push to main. The same checks CONTRIBUTING.md asks for, plus a build.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# The checks only need to read the code, so a compromised step or library could not change the repository.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      # Every action is pinned to an exact commit (supply-chain safety); dependabot keeps the pins current.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - name: Privacy promise (only network/ talks to the network; see PRIVACY.md)
+        run: npm run check:privacy
+      - name: Formatting (Prettier and rustfmt)
+        run: npm run check:format
+      - name: TypeScript types
+        run: npm run check:types
+      - name: Rust lints (clippy, warnings are errors)
+        run: npm run lint
+      - name: Rust tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Generated bindings are up to date (run npm run bindings)
+        shell: bash
+        run: git diff --exit-code -- ui/src/data/bindings.ts
+      - name: Build the app (no installer)
+        run: npx tauri build --no-bundle

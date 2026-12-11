@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Tray icon (warn): the house filled with the status color, its door lit white. -->
+  <path d="M32 5 L61 30 H54 V57 a3 3 0 0 1 -3 3 H13 a3 3 0 0 1 -3 -3 V30 H3 Z" fill="#e09b00" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M25 60 V44 a7 7 0 0 1 14 0 V60 Z" fill="#ffffff"/>
+</svg>

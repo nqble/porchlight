@@ -1,0 +1,55 @@
+name: Bug report
+description: Something isn't working
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Please don't paste anything private. Device names, hardware (MAC) addresses, your Wi-Fi's name and your public
+        address all describe your home: replace them with made-up ones before pasting a log or a screenshot.
+  - type: input
+    id: version
+    attributes:
+      label: Porchlight version
+      description: Shown at the bottom of Settings
+      placeholder: '1.0.0'
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what did you see instead?
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open ...\n2. Click ...\n3. ..."
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      options:
+        [
+          Device list or device panel,
+          Alerts or notifications,
+          Internet tab,
+          Wi-Fi tab,
+          Settings,
+          Tray icon,
+          Installer,
+          Other,
+        ]
+  - type: input
+    id: system
+    attributes:
+      label: Windows version
+      placeholder: 'Windows 11 24H2'
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines (optional)
+      description: >-
+        From debug.log in %LOCALAPPDATA%\io.github.nqble.porchlight\ (only the lines around the problem, with private
+        details replaced).
+      render: text

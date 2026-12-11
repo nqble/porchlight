@@ -1,0 +1,10 @@
+# Generated or third-party files: never reformat these.
+dist/
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/icons/
+src-tauri/resources/
+ui/src/data/bindings.ts
+package-lock.json
+*.md

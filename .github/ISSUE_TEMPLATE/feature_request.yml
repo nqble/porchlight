@@ -1,0 +1,19 @@
+name: Idea or feature request
+description: Something Porchlight could do better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to know or do?
+      description: The problem first, in your own words. A solution is welcome but optional.
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could Porchlight help?
+  - type: markdown
+    attributes:
+      value: >-
+        Porchlight is about the home network, not the PC itself, and nothing it learns leaves the PC
+        (docs/decisions/). Ideas within those lines have the best chance.

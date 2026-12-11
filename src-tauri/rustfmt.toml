@@ -1,0 +1,2 @@
+# Standard rustfmt layout with a 120-column limit. Run `npm run format` (or `cargo fmt`) before committing.
+max_width = 120

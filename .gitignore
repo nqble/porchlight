@@ -1,0 +1,19 @@
+# Build output
+dist/
+src-tauri/target/
+src-tauri/gen/
+
+# Dependencies
+node_modules/
+
+# Your own network's data for the browser preview (docs/DEBUGGING.md). Never commit it.
+ui/dev/
+dump.json
+debug.log
+
+# Editors and the system
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+.DS_Store

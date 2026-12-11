@@ -1,0 +1,13 @@
+//! Code that talks to the network directly. Each file does one job and knows nothing about the database or the
+//! window; `checks/` decides when to run them and what the results mean.
+//! - `scan.rs`: finds the home network and sweeps it for devices (ARP, no admin rights needed)
+//! - `probe.rs`: router and internet response, open services on a device, DNS servers, hosts file, Wi-Fi radio scan
+//! - `upnp.rs`: asks the router which ports devices opened on it (UPnP)
+//! - `dhcp.rs`: sends one standard address request to see who answers (only the router should)
+//! - `online.rs`: the checks that leave the home network (public address, DNS leak check, speed test)
+
+pub(crate) mod dhcp;
+pub(crate) mod online;
+pub(crate) mod probe;
+pub(crate) mod scan;
+pub(crate) mod upnp;

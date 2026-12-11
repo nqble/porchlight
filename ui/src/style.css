@@ -1,0 +1,155 @@
+@import 'tailwindcss';
+
+/* Dark mode follows a class on <html> (set from the saved choice or the Windows setting). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  /* brand: night indigo, the one accent color (buttons, links, selection, the device bars). The porch light's warm
+     amber lives only in the logo (assets/logo/), never in the interface, where amber means "warning". */
+  --color-brand-50: oklch(96.2% 0.018 272.314);
+  --color-brand-100: oklch(93% 0.034 272.788);
+  --color-brand-200: oklch(87% 0.065 274.039);
+  --color-brand-300: oklch(78.5% 0.115 274.713);
+  --color-brand-400: oklch(67.3% 0.182 276.935);
+  --color-brand-500: oklch(58.5% 0.233 277.117);
+  --color-brand-600: oklch(51.1% 0.262 276.966);
+  --color-brand-700: oklch(45.7% 0.24 277.023);
+  --color-brand-800: oklch(39.8% 0.195 277.366);
+  --color-brand-900: oklch(35.9% 0.144 278.697);
+  --color-brand-950: oklch(25.7% 0.09 281.288);
+  /* status colors: always shown with an icon and a word, never alone */
+  --color-good: #0aac23;
+  --color-warn: #fbb315;
+  --color-bad: #dc3c3d;
+  /* sequential blue ramp for the busy-times heatmap (light to dark) */
+  --color-seq-1: #cce3fd;
+  --color-seq-2: #9dc8f7;
+  --color-seq-3: #6aabf1;
+  --color-seq-4: #338ced;
+  --color-seq-5: #2370cd;
+  --color-seq-6: #1757ac;
+  --color-seq-7: #0e3d7e;
+}
+
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+body {
+  font-feature-settings: 'tnum' 0;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+/* "No scans" (PC off): the same diagonal hatch the charts use */
+.hatch {
+  background: repeating-linear-gradient(45deg, var(--color-gray-300) 0 1.5px, transparent 1.5px 3.5px);
+}
+.dark .hatch {
+  background: repeating-linear-gradient(45deg, var(--color-neutral-700) 0 1.5px, transparent 1.5px 3.5px);
+}
+::selection {
+  background: color-mix(in srgb, var(--color-brand-500) 25%, transparent);
+}
+
+/* thin, quiet scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-gray-300) transparent;
+}
+.dark * {
+  scrollbar-color: var(--color-neutral-700) transparent;
+}
+
+/* the dashboard eases in on first paint */
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* "backwards", not "both": a finished animation that still holds a transform makes fixed panels (Settings, details) size to the page instead of the window */
+#app > * {
+  animation: appear 0.22s ease-out backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  #app > * {
+    animation: none;
+  }
+}
+
+/* device panel */
+@keyframes drawer-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.drawer-in {
+  animation: drawer-in 0.2s ease-out both;
+}
+.drawer-fade {
+  animation: fade 0.2s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer-in,
+  .drawer-fade {
+    animation: none;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
+/* An app, not a web page: no text selection, image dragging or text cursor by default. Things worth copying
+   (addresses, alert text, typed names) opt back in with .selectable; form fields always can. */
+html {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+img,
+svg,
+a {
+  -webkit-user-drag: none;
+}
+.selectable,
+input,
+textarea,
+select,
+[contenteditable] {
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}

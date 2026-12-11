@@ -1,0 +1,40 @@
+{
+  "name": "porchlight",
+  "version": "1.0.0",
+  "description": "Watches which devices are on your home Wi-Fi and checks your home network's safety. A small Windows tray app.",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nqble/porchlight.git"
+  },
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "vite": "vite",
+    "vite:build": "tsc --noEmit && vite build",
+    "test": "cargo test --manifest-path src-tauri/Cargo.toml && node tools/check-privacy.mjs",
+    "lint": "cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings",
+    "check:types": "tsc --noEmit",
+    "check:privacy": "node tools/check-privacy.mjs",
+    "format": "prettier --write . && cargo fmt --manifest-path src-tauri/Cargo.toml",
+    "check:format": "prettier --check . && cargo fmt --manifest-path src-tauri/Cargo.toml --check",
+    "bindings": "cargo test --manifest-path src-tauri/Cargo.toml export_bindings",
+    "icons": "node tools/make-icons.mjs",
+    "makers": "node tools/update-makers.mjs"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/cli": "^2",
+    "prettier": "3.9.10",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.7",
+    "@tauri-apps/api": "^2.13.0",
+    "preact": "^11.3.0"
+  }
+}
