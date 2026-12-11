@@ -4,12 +4,14 @@
 //! - `probe.rs`: router and internet response, open services on a device, DNS servers, hosts file, Wi-Fi radio scan
 //! - `upnp.rs`: asks the router which ports devices opened on it (UPnP)
 //! - `dhcp.rs`: sends one standard address request to see who answers (only the router should)
-//! - `online.rs`: the checks that leave the home network (public address, DNS leak check, speed test)
+//! - `online.rs`: the privacy check, which leaves the home network (public address and provider, who answers DNS)
+//! - `speedtest.rs`: the built-in speed test against Cloudflare's free speed test service
 //! - `updates.rs`: asks GitHub whether a newer Porchlight is out, and installs it (signature checked)
 
 pub(crate) mod dhcp;
 pub(crate) mod online;
 pub(crate) mod probe;
 pub(crate) mod scan;
+pub(crate) mod speedtest;
 pub(crate) mod updates;
 pub(crate) mod upnp;

@@ -14,8 +14,8 @@ import { ago, fmtDate, fmtDay, fmtTime, label, type Dashboard, type Device, type
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 
-/** About how long Ookla's test takes on this line (measured: 24 s). */
-const SPEED_SECONDS = 24;
+/** How long the built-in test takes: ping, then 10 s of download and 10 s of upload (network/speedtest.rs). */
+const SPEED_SECONDS = 22;
 
 export const card =
   'rounded-xl border border-gray-200/70 bg-white shadow-sm shadow-gray-900/[0.03] dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-none';
@@ -152,7 +152,8 @@ export function SpeedCard({ data }: { data: Dashboard }) {
           </p>
         )}
         <p class="mt-3 text-xs text-gray-500 dark:text-neutral-400">
-          Ookla Speedtest on this PC's cable, so it shows what your internet delivers, not your Wi-Fi.
+          Measured from this PC with Cloudflare's free speed test. On Wi-Fi it can read lower than your internet plan; a
+          cable shows what the line itself delivers.
         </p>
       </div>
     </div>

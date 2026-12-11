@@ -210,7 +210,7 @@ pub struct Settings {
     pub notify_watched: bool,
     /// Once a day: is your DNS really Mullvad, and your public address and provider (asks am.i.mullvad.net).
     pub online_checks: bool,
-    /// Once a week at night: Ookla Speedtest (download, upload, ping).
+    /// Nightly between 2 and 5 AM: the built-in speed test (download, upload, ping; network/speedtest.rs).
     pub speed_test: bool,
     /// Once a day: ask GitHub whether a newer Porchlight is out (checks/updates.rs). Installing always waits for a click.
     pub update_check: bool,
@@ -326,7 +326,7 @@ pub struct SpeedPoint {
     /// Upload, Mbps (None for tests from before upload was measured).
     #[serde(default)]
     pub up: Option<f64>,
-    /// Ookla only: delay to the test server and how much it varied, in ms; the server; a link to the result.
+    /// Delay to the test server and how much it varied, in ms; the server; a link to the result (older Ookla tests only).
     #[serde(default)]
     pub ping: Option<f64>,
     #[serde(default)]

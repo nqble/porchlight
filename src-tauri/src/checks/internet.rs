@@ -196,17 +196,9 @@ pub(crate) async fn speed_test(app: &AppHandle) -> Result<(f64, f64), String> {
     if state.net_busy.swap(true, Ordering::SeqCst) {
         return Err("Another check is running; try again in a minute.".into());
     }
-    let exe = state.data_dir.join("ookla").join("speedtest.exe");
-    let server = state
-        .store
-        .get("speed-server")
-        .await
-        .ok()
-        .flatten()
-        .and_then(|v| v.parse::<i64>().ok());
     state.speed_started.store(now_ms(), Ordering::Relaxed);
     let _ = app.emit("dashboard-updated", ());
-    let r = tauri::async_runtime::spawn_blocking(move || online::speed_test(&exe, server))
+    let r = tauri::async_runtime::spawn_blocking(crate::network::speedtest::speed_test)
         .await
         .map_err(|e| e.to_string())
         .and_then(|r| r);
@@ -222,7 +214,7 @@ pub(crate) async fn speed_test(app: &AppHandle) -> Result<(f64, f64), String> {
         Ok(x) => debug::log(
             app,
             &format!(
-                "speed test (Ookla): {} down, {} up, ping {:?} ms, server {:?}",
+                "speed test: {} down, {} up, ping {:?} ms, {:?}",
                 x.down, x.up, x.ping, x.server
             ),
         ),
@@ -241,13 +233,6 @@ pub(crate) async fn speed_test(app: &AppHandle) -> Result<(f64, f64), String> {
         .flatten()
         .and_then(|j| serde_json::from_str(&j).ok())
         .unwrap_or_default();
-    // remember a server that measures (near) the fastest seen, and use it from now on
-    let best = log.iter().map(|p| p.mbps).fold(0.0, f64::max);
-    if let Some(id) = x.server_id {
-        if down >= best * 0.9 {
-            let _ = state.store.set("speed-server", &id.to_string()).await;
-        }
-    }
     log.push(SpeedPoint {
         t: t as f64,
         mbps: down,
@@ -255,7 +240,7 @@ pub(crate) async fn speed_test(app: &AppHandle) -> Result<(f64, f64), String> {
         ping: x.ping,
         jitter: x.jitter,
         server: x.server,
-        url: x.url,
+        url: None,
     });
     let mut log = merge_speed(log);
     let skip = log.len().saturating_sub(60);

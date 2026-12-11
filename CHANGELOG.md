@@ -15,7 +15,7 @@ The first public version (not released yet).
   servers and the hosts file.
 - Router and internet response every minute, with an outage list and a daily history.
 - Optional checks that reach the internet, both off at first: a privacy check (public address, provider and which DNS
-  servers answer) and a nightly speed test with Ookla's Speedtest CLI.
+  servers answer) and a built-in nightly speed test (Cloudflare's free speed test; nothing to install).
 - CSV export, light and dark themes, and Developer tools with simulated alerts.
 - Updates inside the app: a daily check (can be turned off), "Update available" in the window and one notification,
   and "Update now" in Settings, which installs a signed update and restarts.

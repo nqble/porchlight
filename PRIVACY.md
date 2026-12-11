@@ -34,8 +34,9 @@ To the internet:
 - **Only if you turn it on (off at first): the privacy check, every 6 hours.** A request to Mullvad's public check
   service, `am.i.mullvad.net`, which sees your public address (as every website does) and answers with your provider and
   which DNS servers answered a made-up name. Mullvad describes how it handles these requests on its website.
-- **Only if you turn it on (off at first): the nightly speed test.** Ookla's Speedtest CLI, which you install yourself,
-  tests against an Ookla server. Ookla receives the results, as with speedtest.net, under Ookla's privacy terms.
+- **Only if you turn it on (off at first): the nightly speed test.** About 20 seconds of downloading from and
+  uploading to Cloudflare's free speed test service (`speed.cloudflare.com`), which sees your public address and the
+  test traffic, as with any website. The results are worked out and kept on your PC; none are sent to Cloudflare.
 
 ## For contributors
 

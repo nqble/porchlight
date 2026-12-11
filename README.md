@@ -56,12 +56,11 @@ Besides the daily update check, two checks need the internet. They start **off**
 want them.
 
 - **Privacy check, every 6 hours:** asks Mullvad's free public check service (`am.i.mullvad.net`) which address and
-  provider the internet sees you as, and which DNS servers really answer your lookups. You are told when your
-  provider or public address changes, and, if your PC is set to Mullvad's DNS, when some lookups skip it.
-- **Nightly speed test:** uses Ookla's official Speedtest CLI, which you download yourself (its license is Ookla's):
-  get the Windows version from [speedtest.net/apps/cli](https://www.speedtest.net/apps/cli) and put `speedtest.exe` in
-  `%LOCALAPPDATA%\io.github.nqble.porchlight\ookla\`. Placing it there means you accept Ookla's license and privacy
-  terms. Results are shared with Ookla, as on speedtest.net.
+  provider the internet sees you as, and which DNS servers really answer your lookups. It works whatever DNS you use
+  (your provider's, Quad9, Cloudflare...). You are told when your provider or public address changes, and, if your PC
+  is set to Mullvad's DNS, when some lookups skip it.
+- **Nightly speed test:** built in, nothing to install. About 20 seconds between 2 and 5 AM against Cloudflare's free
+  speed test service, the same one speed.cloudflare.com uses. The results stay on your PC.
 
 ## Build from source
 
@@ -85,5 +84,4 @@ Found a security problem? Please report it privately, as [SECURITY.md](SECURITY.
 
 ## License
 
-[MIT](LICENSE). The list of device makers comes from the IEEE's public registry; Ookla's Speedtest CLI is not part of
-Porchlight and keeps its own license.
+[MIT](LICENSE). The list of device makers comes from the IEEE's public registry.

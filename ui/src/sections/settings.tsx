@@ -140,7 +140,7 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
             )}
           </Group>
 
-          <Group title="Online checks" note="The only checks that leave your home network">
+          <Group title="Online checks" note="Checks that leave your home network">
             <Row
               title="Privacy check every 6 hours"
               sub="Uses Mullvad's free public check (am.i.mullvad.net) to see which DNS servers answer you and which address the internet sees"
@@ -153,7 +153,7 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
             </Row>
             <Row
               title="Nightly speed test"
-              sub="Needs Ookla's free Speedtest CLI (see the README). About 25 seconds, between 2 and 5 AM. Results are shared with Ookla, as on speedtest.net"
+              sub="Built in, nothing to install: about 20 seconds with Cloudflare's free speed test, between 2 and 5 AM. Results stay on this PC"
             >
               <Switch on={s.speedTest} onChange={(v) => set({ speedTest: v })} label="Nightly speed test" />
             </Row>

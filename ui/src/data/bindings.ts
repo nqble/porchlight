@@ -482,7 +482,7 @@ export type Settings_Deserialize = {
 	notifyWatched?: boolean,
 	/**  Once a day: is your DNS really Mullvad, and your public address and provider (asks am.i.mullvad.net). */
 	onlineChecks?: boolean,
-	/**  Once a week at night: Ookla Speedtest (download, upload, ping). */
+	/**  Nightly between 2 and 5 AM: the built-in speed test (download, upload, ping; network/speedtest.rs). */
 	speedTest?: boolean,
 	/**  Once a day: ask GitHub whether a newer Porchlight is out (checks/updates.rs). Installing always waits for a click. */
 	updateCheck?: boolean,
@@ -499,7 +499,7 @@ export type Settings_Serialize = {
 	notifyWatched: boolean,
 	/**  Once a day: is your DNS really Mullvad, and your public address and provider (asks am.i.mullvad.net). */
 	onlineChecks: boolean,
-	/**  Once a week at night: Ookla Speedtest (download, upload, ping). */
+	/**  Nightly between 2 and 5 AM: the built-in speed test (download, upload, ping; network/speedtest.rs). */
 	speedTest: boolean,
 	/**  Once a day: ask GitHub whether a newer Porchlight is out (checks/updates.rs). Installing always waits for a click. */
 	updateCheck: boolean,
@@ -513,7 +513,7 @@ export type SpeedPoint_Deserialize = {
 	mbps: number | null,
 	/**  Upload, Mbps (None for tests from before upload was measured). */
 	up?: number | null,
-	/**  Ookla only: delay to the test server and how much it varied, in ms; the server; a link to the result. */
+	/**  Delay to the test server and how much it varied, in ms; the server; a link to the result (older Ookla tests only). */
 	ping?: number | null,
 	jitter?: number | null,
 	server?: string | null,
@@ -526,7 +526,7 @@ export type SpeedPoint_Serialize = {
 	mbps: number | null,
 	/**  Upload, Mbps (None for tests from before upload was measured). */
 	up: number | null,
-	/**  Ookla only: delay to the test server and how much it varied, in ms; the server; a link to the result. */
+	/**  Delay to the test server and how much it varied, in ms; the server; a link to the result (older Ookla tests only). */
 	ping: number | null,
 	jitter: number | null,
 	server: string | null,

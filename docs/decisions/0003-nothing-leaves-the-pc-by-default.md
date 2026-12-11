@@ -4,9 +4,10 @@
 public address and DNS servers the internet sees, and the line's speed.
 
 **Decision.** Nothing the app learns is ever sent anywhere. The only default internet traffic is a once-a-minute ping
-to time the connection, and a daily update check (decision 0007). Checks that contact a third party (Mullvad's public check service, Ookla's speed test) start
+to time the connection, and a daily update check (decision 0007). Checks that contact a third party (Mullvad's public check service, Cloudflare's speed test) start
 off and are turned on in Settings, with a sentence saying who they contact. Only `src-tauri/src/network/` talks to
 the network; `tools/check-privacy.mjs` (part of `npm test`) enforces it, and PRIVACY.md lists every request.
 
-**Consequences.** New users see fewer checks until they turn them on. The speed test needs Ookla's CLI, which users
-download themselves, because its license is Ookla's to grant.
+**Consequences.** New users see fewer checks until they turn them on. The speed test is built in (Cloudflare's free
+speed test) rather than Ookla's Speedtest CLI: its license is Ookla's, so it isn't Porchlight's to ship, and
+it sends every result to Ookla, while Porchlight keeps its own results.
