@@ -7,8 +7,8 @@ Porchlight watches your home network so that you know what is on it. Everything 
 - The list of devices (names, makers, network and hardware addresses), when each was seen, the alerts, and the
   history of your router and internet response. All of it is in one database file in
   `%LOCALAPPDATA%\io.github.nqble.porchlight\`, with the app's settings and its log (`debug.log`).
-- Porchlight has no account, no telemetry, no crash reports and no update check. It never uploads the device list
-  or anything else it learns.
+- Porchlight has no account, no telemetry and no crash reports. It never uploads the device list or anything else it
+  learns.
 
 To remove everything, uninstall Porchlight and delete that folder.
 
@@ -27,6 +27,10 @@ To the internet:
 
 - **Once a minute,** a ping to `1.1.1.1` (or `8.8.8.8` if that fails) to time your internet connection. Nothing else
   is in it.
+- **Once a day, unless you turn it off (Settings → Updates): the update check.** A request to GitHub for the public
+  file that names Porchlight's newest version (`latest.json` on the project's releases page). GitHub sees your public
+  address, as with any website. Nothing about your network is in it. When you click **Update now**, the new installer
+  is downloaded from the same releases page.
 - **Only if you turn it on (off at first): the privacy check, every 6 hours.** A request to Mullvad's public check
   service, `am.i.mullvad.net`, which sees your public address (as every website does) and answers with your provider and
   which DNS servers answered a made-up name. Mullvad describes how it handles these requests on its website.

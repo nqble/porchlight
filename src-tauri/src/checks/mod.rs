@@ -7,4 +7,5 @@ pub(crate) mod dns;
 pub(crate) mod health;
 pub(crate) mod internet;
 pub(crate) mod router_network;
+pub(crate) mod updates;
 pub(crate) mod wifi;

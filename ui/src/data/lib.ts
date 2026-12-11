@@ -85,6 +85,7 @@ export interface Settings {
   notifyWatched: boolean;
   onlineChecks: boolean;
   speedTest: boolean;
+  updateCheck: boolean;
 }
 export type Dashboard = Omit<
   RawDashboard,

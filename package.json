@@ -11,6 +11,7 @@
   "scripts": {
     "dev": "tauri dev",
     "build": "tauri build",
+    "build:release": "tauri build --config src-tauri/tauri.release.conf.json",
     "vite": "vite",
     "vite:build": "tsc --noEmit && vite build",
     "test": "cargo test --manifest-path src-tauri/Cargo.toml && node tools/check-privacy.mjs",
@@ -21,7 +22,8 @@
     "check:format": "prettier --check . && cargo fmt --manifest-path src-tauri/Cargo.toml --check",
     "bindings": "cargo test --manifest-path src-tauri/Cargo.toml export_bindings",
     "icons": "node tools/make-icons.mjs",
-    "makers": "node tools/update-makers.mjs"
+    "makers": "node tools/update-makers.mjs",
+    "version:set": "node tools/set-version.mjs"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",

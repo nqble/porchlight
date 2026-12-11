@@ -5,6 +5,7 @@
 //! - Notifies once when a never-seen device joins, when something impersonates the router, when a device
 //!   has a risky service open, when a known device joins at a night hour it never uses, and when a device
 //!   you chose arrives.
+//! - Asks GitHub once a day whether a newer version is out (checks/updates.rs); installs only on a click.
 //! - Writes a weekly summary (wifi-week.json in the data folder) that your own scripts can read.
 //! - The window is created only when opened and destroyed when closed, so between looks the app is just a
 //!   tray icon with no web view in memory.
@@ -55,6 +56,10 @@ struct AppState {
     net_busy: AtomicBool,
     /// When the app started (ms), for Developer tools.
     started: i64,
+    /// A newer version found by the last update check (checks/updates.rs).
+    update: std::sync::Mutex<Option<model::UpdateInfo>>,
+    /// An update is downloading or installing (so two don't overlap).
+    updating: AtomicBool,
 }
 
 /// Hands memory the app no longer uses back to Windows (after the window closes and after each scan),
@@ -104,6 +109,7 @@ fn main() {
             Some(vec!["--background"]),
         ))
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             let handle = app.handle().clone();
@@ -141,6 +147,8 @@ fn main() {
                 settings: std::sync::Mutex::new(settings),
                 net_busy: AtomicBool::new(false),
                 started: now_ms(),
+                update: Default::default(),
+                updating: AtomicBool::new(false),
             });
             build_tray(&handle)?;
             debug::log(
@@ -181,7 +189,10 @@ fn main() {
                 loop {
                     let _ = run_scan(&handle).await;
                     let h = handle.clone();
-                    tauri::async_runtime::spawn(async move { periodic_net(&h).await });
+                    tauri::async_runtime::spawn(async move {
+                        periodic_net(&h).await;
+                        checks::updates::maybe_check(&h).await;
+                    });
                     let mins = handle.state::<AppState>().settings.lock().unwrap().scan_minutes.max(5);
                     tokio::time::sleep(Duration::from_secs(u64::from(mins) * 60)).await;
                 }

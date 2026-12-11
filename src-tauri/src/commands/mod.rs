@@ -8,6 +8,7 @@ mod developer;
 mod devices;
 mod export;
 mod settings;
+mod updates;
 
 pub(crate) fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::<tauri::Wry>::new().commands(tauri_specta::collect_commands![
@@ -32,5 +33,7 @@ pub(crate) fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         developer::debug_info,
         developer::debug_action,
         developer::open_data_folder,
+        updates::check_for_update,
+        updates::install_update,
     ])
 }

@@ -2,7 +2,15 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Developer } from './developer';
 import type { ComponentChildren } from 'preact';
-import { useAutostart, useExport, useHomeWifi, useSettings } from '../data/api';
+import {
+  useAutostart,
+  useCheckUpdate,
+  useExport,
+  useHomeWifi,
+  useInstallUpdate,
+  useSettings,
+  useUpdateProgress,
+} from '../data/api';
 import { PANEL, Switch } from './details';
 import { Icon } from '../components/icons';
 import { applyTheme, savedTheme, type Dashboard, type Settings, type ThemeChoice } from '../data/lib';
@@ -165,6 +173,8 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
             {exp.isError && <p class="text-xs text-rose-600">{String(exp.error)}</p>}
           </Group>
 
+          <UpdatesGroup data={data} settings={s} set={set} />
+
           {dev && (
             <Developer
               onHide={() => {
@@ -193,6 +203,77 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
     </div>
   );
 }
+
+/** Updates: the daily check, "Check now", and "Update now" with its download progress (checks/updates.rs). */
+function UpdatesGroup({
+  data,
+  settings,
+  set,
+}: {
+  data: Dashboard;
+  settings: Settings;
+  set: (patch: Partial<Settings>) => void;
+}) {
+  const check = useCheckUpdate();
+  const install = useInstallUpdate();
+  const progress = useUpdateProgress();
+  const update = data.update;
+  const percent = progress && progress[1] ? Math.round((progress[0] / progress[1]) * 100) : null;
+  const failed = install.isError ? install.error : check.isError ? check.error : null;
+  return (
+    <Group title="Updates" note={`You have version ${data.version}`}>
+      <Row
+        title="Check for updates once a day"
+        sub="Asks GitHub whether a newer Porchlight is out. Nothing about your network is sent, and nothing installs until you click Update now"
+      >
+        <Switch
+          on={settings.updateCheck}
+          onChange={(v) => set({ updateCheck: v })}
+          label="Check for updates once a day"
+        />
+      </Row>
+      {update ? (
+        <Row
+          title={`Version ${update.version} is ready`}
+          sub={
+            install.isPending
+              ? `Downloading${percent === null ? '' : ` ${percent}%`}… Porchlight restarts by itself when it's done`
+              : 'Takes a few seconds; Porchlight restarts by itself. Your devices and history stay'
+          }
+        >
+          <button class={BUTTON_PRIMARY} disabled={install.isPending || !inTauri} onClick={() => install.mutate()}>
+            <Icon name="download" class="size-4" />
+            {install.isPending ? 'Updating…' : 'Update now'}
+          </button>
+        </Row>
+      ) : (
+        <Row
+          title={check.isSuccess ? 'Porchlight is up to date' : 'Check for a newer version'}
+          sub={check.isSuccess ? `Version ${data.version} is the newest` : undefined}
+        >
+          <button class={BUTTON} disabled={check.isPending || !inTauri} onClick={() => check.mutate()}>
+            <Icon name="refresh" class={`size-4 ${check.isPending ? 'spin' : ''}`} />
+            {check.isPending ? 'Checking…' : 'Check now'}
+          </button>
+        </Row>
+      )}
+      {update?.notes && (
+        <div class="px-4 py-3">
+          <p class="text-xs font-medium">What's new</p>
+          <p class="selectable mt-1 max-h-40 overflow-auto text-xs whitespace-pre-wrap text-gray-600 dark:text-neutral-300">
+            {update.notes}
+          </p>
+        </div>
+      )}
+      {failed && <p class="px-4 py-3 text-xs text-rose-600 dark:text-rose-400">{String(failed)}</p>}
+    </Group>
+  );
+}
+
+const BUTTON =
+  'inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-sm font-medium hover:bg-gray-50 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:bg-neutral-800';
+const BUTTON_PRIMARY =
+  'inline-flex h-8 items-center gap-1.5 rounded-md bg-brand-600 px-3 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-70 dark:bg-brand-500 dark:hover:bg-brand-600';
 
 function Group({ title, note, children }: { title: string; note?: string; children: ComponentChildren }) {
   return (

@@ -20,6 +20,7 @@ npm run bindings       # after changing a command or a shared type: regenerates 
 npm run icons          # after changing a drawing in assets/logo/
 npm run makers         # refreshes the device-maker list from the IEEE registry
 npm run build          # the installer
+npm run version:set -- 1.1.0   # before a release: the version everywhere (docs/RELEASING.md)
 ```
 
 ## 1. Principles, in priority order
@@ -63,5 +64,5 @@ npm run build          # the installer
 - **Small, focused commits** in [Conventional Commits](https://www.conventionalcommits.org) style: `type(scope): summary`,
   lower case, under ~72 characters (`fix(scan): ...`, `feat(wifi): ...`, `docs: ...`).
 - **No AI co-author or "Generated with" lines** in commits, pull requests or code.
-- **Ask the maintainer before:** pushing to `main`, rewriting history, tags and releases, changing repository settings,
+- **Ask the maintainer before:** pushing to `main`, rewriting history, tags and releases (docs/RELEASING.md), changing repository settings,
   adding a dependency, or a big refactor.

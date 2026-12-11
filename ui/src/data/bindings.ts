@@ -50,6 +50,13 @@ export const commands = {
 	debugAction: (action: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("debug_action", { action }, options),
 	/** Opens the data folder (or selects a file in it) in File Explorer. */
 	openDataFolder: (file: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_data_folder", { file }, options),
+	/** Asks GitHub for a newer version now. None means up to date. */
+	checkForUpdate: (options?: InvokeOptions) => __TAURI_INVOKE<UpdateInfo | null>("check_for_update", undefined, options),
+	/**
+	 * Downloads, checks and installs the newer version, then restarts into it. The window hears "update-progress"
+	 * events ([bytes done, total bytes or null]) while it downloads.
+	 */
+	installUpdate: (options?: InvokeOptions) => __TAURI_INVOKE<null>("install_update", undefined, options),
 };
 
 /** Built-in Tauri events */
@@ -151,6 +158,8 @@ export type Dashboard_Deserialize = {
 	speedStarted?: number | null,
 	settings: Settings_Deserialize,
 	version: string,
+	/**  A newer version found by the last update check, until it is installed. */
+	update?: UpdateInfo | null,
 	autostart: boolean,
 	scanning: boolean,
 };
@@ -180,6 +189,8 @@ export type Dashboard_Serialize = {
 	speedStarted: number | null,
 	settings: Settings_Serialize,
 	version: string,
+	/**  A newer version found by the last update check, until it is installed. */
+	update: UpdateInfo | null,
 	autostart: boolean,
 	scanning: boolean,
 };
@@ -473,6 +484,8 @@ export type Settings_Deserialize = {
 	onlineChecks?: boolean,
 	/**  Once a week at night: Ookla Speedtest (download, upload, ping). */
 	speedTest?: boolean,
+	/**  Once a day: ask GitHub whether a newer Porchlight is out (checks/updates.rs). Installing always waits for a click. */
+	updateCheck?: boolean,
 };
 
 /**  Your choices in Settings (saved in the database). */
@@ -488,6 +501,8 @@ export type Settings_Serialize = {
 	onlineChecks: boolean,
 	/**  Once a week at night: Ookla Speedtest (download, upload, ping). */
 	speedTest: boolean,
+	/**  Once a day: ask GitHub whether a newer Porchlight is out (checks/updates.rs). Installing always waits for a click. */
+	updateCheck: boolean,
 };
 
 export type SpeedPoint = SpeedPoint_Serialize | SpeedPoint_Deserialize;
@@ -537,6 +552,13 @@ export type Status_Serialize = {
 	router: string,
 	myIp: string,
 	scanError: string | null,
+};
+
+/**  A newer version of Porchlight, found by the update check. */
+export type UpdateInfo = {
+	version: string,
+	/**  What changed, from the release notes (may be empty). */
+	notes: string,
 };
 
 /**

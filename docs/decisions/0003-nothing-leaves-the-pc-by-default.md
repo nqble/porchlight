@@ -4,7 +4,7 @@
 public address and DNS servers the internet sees, and the line's speed.
 
 **Decision.** Nothing the app learns is ever sent anywhere. The only default internet traffic is a once-a-minute ping
-to time the connection. Checks that contact a third party (Mullvad's public check service, Ookla's speed test) start
+to time the connection, and a daily update check (decision 0007). Checks that contact a third party (Mullvad's public check service, Ookla's speed test) start
 off and are turned on in Settings, with a sentence saying who they contact. Only `src-tauri/src/network/` talks to
 the network; `tools/check-privacy.mjs` (part of `npm test`) enforces it, and PRIVACY.md lists every request.
 

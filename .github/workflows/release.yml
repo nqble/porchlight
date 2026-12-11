@@ -1,0 +1,79 @@
+name: Release
+
+# Builds a signed installer and the update file (latest.json) and puts both on a DRAFT GitHub release. Nothing reaches
+# users until the maintainer reviews the draft and clicks Publish: the app's updater only reads the newest published
+# release. Started by hand (Actions → Release → Run workflow); the steps are in docs/RELEASING.md.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, typed to confirm (must match tauri.conf.json, e.g. 1.1.0)'
+        required: true
+
+# Writing is needed to create the release; nothing else.
+permissions:
+  contents: write
+
+# One release at a time.
+concurrency: release
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0 # the whole history, to check the commit is on main
+      - name: Only release a commit that is on main
+        shell: bash
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_SHA is not on main. Merge it into main first. Nothing was released."; exit 1; fi
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      - run: npm ci
+
+      - name: Check the version and write the release notes
+        id: v
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [ "${{ inputs.version }}" != "$VERSION" ]; then
+            echo "::error::You typed '${{ inputs.version }}' but the app's version is '$VERSION'. Nothing was released."; exit 1; fi
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "::error::Release v$VERSION already exists. Nothing was released."; exit 1; fi
+          node tools/changelog-section.mjs "$VERSION" > notes.md
+
+      - name: Tests and privacy check (they also check the version is the same everywhere)
+        run: npm test
+
+      - name: Build and sign the installer
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }} # empty while the key has no password
+        run: npm run build:release
+
+      - name: The signature matches the key built into the app
+        shell: bash
+        run: |
+          export PORCHLIGHT_INSTALLER="$PWD/src-tauri/target/release/bundle/nsis/Porchlight_${{ steps.v.outputs.version }}_x64-setup.exe"
+          cargo test --manifest-path src-tauri/Cargo.toml the_signed_installer_matches -- --ignored
+
+      - name: Write the update file and create the draft release
+        shell: bash
+        run: |
+          VERSION="${{ steps.v.outputs.version }}"
+          DIR=src-tauri/target/release/bundle/nsis
+          INSTALLER="$DIR/Porchlight_${VERSION}_x64-setup.exe"
+          test -f "$INSTALLER" && test -f "$INSTALLER.sig"
+          node tools/update-manifest.mjs "$VERSION" notes.md "$INSTALLER.sig" latest.json
+          gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "Porchlight $VERSION" \
+            --notes-file notes.md "$INSTALLER" latest.json
+          echo "Draft release v$VERSION created. Review it on GitHub, then Publish to send the update to users."

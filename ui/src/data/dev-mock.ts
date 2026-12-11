@@ -203,8 +203,13 @@ export async function mockDashboard(): Promise<Dashboard> {
       notifyWatched: true,
       onlineChecks: true,
       speedTest: true,
+      updateCheck: true,
     },
     version: '1.0.0',
+    // ?update=1 shows a newer version waiting, as after the daily update check found one
+    update: new URLSearchParams(location.search).has('update')
+      ? { version: '1.1.0', notes: '- Faster scans on large networks\n- Clearer words for the router check' }
+      : null,
     status: { generated: now, network: '192.168.1.0/24', router: home.router, myIp: '192.168.1.20', scanError: null },
     devices,
     scans,

@@ -52,6 +52,7 @@ pub const ACTIONS: &[(&str, &str)] = &[
         "Ports opened through the router, and who hands out addresses",
     ),
     ("summary", "Write the weekly summary file (wifi-week.json)"),
+    ("update-check", "Check for a newer version now"),
     ("simulate-new-device", "Simulate: a new device joined"),
     ("simulate-rogue-wifi", "Simulate: a copy of your Wi-Fi"),
     ("simulate-dns-leak", "Simulate: private DNS bypassed"),
@@ -102,6 +103,10 @@ pub async fn run(app: &AppHandle, action: &str) -> Result<String, String> {
             d.state, d.servers.join(", "), d.dns.join(", "), d.pc_server.unwrap_or_else(|| "a fixed setting".into())
         )),
         "summary" => crate::checks::health::write_week_summary(app).await.map(|_| "wifi-week.json written".into()),
+        "update-check" => crate::checks::updates::check_now(app).await.map(|u| match u {
+            Some(u) => format!("version {} is available", u.version),
+            None => "up to date".into(),
+        }),
         a if a.starts_with("simulate-") => {
             let (kind, title, body) = match a {
                 "simulate-new-device" => ("arrival", "[Test] New device on your Wi-Fi", "A simulated device joined. This is a test from Developer tools."),

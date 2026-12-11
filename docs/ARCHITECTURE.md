@@ -10,7 +10,9 @@ Tauri commands (tauri-specta writes `ui/src/data/bindings.ts`); it never touches
    (`network/scan.rs`) and records who is there (`store/scans.rs`). New and returning devices raise notifications.
 2. After each scan it runs the safety checks in `checks/`: the router's identity, DNS settings and hosts file, the
    router's port openings and address handout, open services on new devices, and nearby Wi-Fi.
-3. Once a minute (`checks/health.rs`) it times the router and the internet for the outage history.
+3. Once a minute (`checks/health.rs`) it times the router and the internet for the outage history. Once a day
+   (`checks/updates.rs`) it asks GitHub whether a newer version is out; installing waits for a click
+   (docs/RELEASING.md).
 4. Each check learns what is normal first, saves what it finds in a local libSQL database (`store/`), and raises an
    alert when something changes. The tray icon (`tray.rs`) turns amber or red while something needs a look.
 5. The window (`window.rs`) is created when opened and destroyed when closed, so between looks only the tray icon
@@ -21,15 +23,18 @@ Tauri commands (tauri-specta writes `ui/src/data/bindings.ts`); it never touches
 ```
 porchlight/
 ├── README.md  PRIVACY.md  SECURITY.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  CHANGELOG.md  LICENSE  CLAUDE.md
-├── .github/            CI (checks every pull request on Windows), issue and pull request templates, dependabot
+├── .github/            CI (checks every pull request on Windows), the Release workflow (signed installer and
+│                       update file on a draft release), issue and pull request templates, dependabot
 ├── assets/logo/        the logo and tray icons as SVG drawings; the app's icons are made from them
 ├── docs/               you are here. README.md is the index; decisions/ explains why things are the way they are;
 │                       proposals/ holds what is not settled yet (the brand)
 ├── tools/              make-icons.mjs (icons from the drawings), update-makers.mjs (device makers from the IEEE
 │                       registry), check-privacy.mjs (only network/ talks to the network), time-open.ps1 (how fast
-│                       the window opens)
+│                       the window opens); for releases: set-version.mjs, changelog-section.mjs,
+│                       update-manifest.mjs (docs/RELEASING.md)
 ├── src-tauri/          the Rust app
-│   ├── tauri.conf.json   name, identifier, window security policy, installer
+│   ├── tauri.conf.json   name, identifier, version, window security policy, installer, updater (public key)
+│   ├── tauri.release.conf.json  added by release builds only: makes the signed update files
 │   ├── icons/            made by tools/make-icons.mjs; don't edit by hand
 │   ├── resources/        mac-prefixes.txt: device makers (made by tools/update-makers.mjs)
 │   └── src/
@@ -41,6 +46,7 @@ porchlight/
 │       │   ├── devices.rs    names, "I know this one", watching, forgetting, open services, alerts
 │       │   ├── settings.rs   home Wi-Fi, start with Windows, theme, the Settings tab
 │       │   ├── checks.rs     the "Check now" buttons
+│       │   ├── updates.rs    "Check now" and "Update now" for updates
 │       │   ├── export.rs     CSV export to Downloads
 │       │   └── developer.rs  Developer tools
 │       ├── checks/         the background work, one file per kind of check (when to run, what it means)
@@ -49,13 +55,15 @@ porchlight/
 │       │   ├── dns.rs        this PC's DNS servers and hosts file
 │       │   ├── wifi.rs       copies of the home Wi-Fi's name nearby
 │       │   ├── health.rs     router and internet response every minute; the weekly summary file
-│       │   └── internet.rs   the optional checks that leave the network: privacy check and speed test
+│       │   ├── internet.rs   the optional checks that leave the network: privacy check and speed test
+│       │   └── updates.rs    the daily update check, its notification, and installing an update
 │       ├── network/        the only code that talks to the network (npm test checks this)
 │       │   ├── scan.rs       which network the PC is on, and the ARP sweep (no admin rights)
 │       │   ├── probe.rs      pings, open services, DNS servers, hosts file, Wi-Fi radio scan
 │       │   ├── upnp.rs       asks the router which ports devices opened (UPnP)
 │       │   ├── dhcp.rs       one standard address request, to see who answers
-│       │   └── online.rs     the requests that leave the home network
+│       │   ├── online.rs     the requests that leave the home network
+│       │   └── updates.rs    asks GitHub for a newer version and installs it (signature checked)
 │       ├── store/          the local database (libSQL), one file per group of tables
 │       │   ├── mod.rs        opening it, the schema, small key-value settings
 │       │   ├── scans.rs      scans, sightings, address and Wi-Fi signal history

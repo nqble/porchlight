@@ -191,6 +191,8 @@ pub struct Dashboard {
     pub speed_started: Option<f64>,
     pub settings: Settings,
     pub version: String,
+    /// A newer version found by the last update check, until it is installed.
+    pub update: Option<UpdateInfo>,
     pub autostart: bool,
     pub scanning: bool,
 }
@@ -210,6 +212,17 @@ pub struct Settings {
     pub online_checks: bool,
     /// Once a week at night: Ookla Speedtest (download, upload, ping).
     pub speed_test: bool,
+    /// Once a day: ask GitHub whether a newer Porchlight is out (checks/updates.rs). Installing always waits for a click.
+    pub update_check: bool,
+}
+
+/// A newer version of Porchlight, found by the update check.
+#[derive(Serialize, Deserialize, Type, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateInfo {
+    pub version: String,
+    /// What changed, from the release notes (may be empty).
+    pub notes: String,
 }
 
 impl Default for Settings {
@@ -223,6 +236,8 @@ impl Default for Settings {
             // both reach outside the home network, so they start off (PRIVACY.md, decision 0003)
             online_checks: false,
             speed_test: false,
+            // only asks GitHub for a public file, and security fixes should reach people (decision 0007)
+            update_check: true,
         }
     }
 }

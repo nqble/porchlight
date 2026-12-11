@@ -46,9 +46,14 @@ There is no published release yet. Until there is, build it from source (below).
 will be on the [Releases page](https://github.com/nqble/porchlight/releases). The installer isn't code-signed, so Windows
 SmartScreen will warn you the first time ("Windows protected your PC" → More info → Run anyway).
 
+Once installed, Porchlight keeps itself up to date: once a day it asks GitHub whether a newer version is out, and
+shows **Update available** when there is one. It installs only when you click **Update now** (Settings → Updates), and
+only an update signed by the project is accepted. You can turn the daily check off in Settings.
+
 ## Optional checks that leave your network
 
-Two checks need the internet. They start **off**; turn them on in Settings if you want them.
+Besides the daily update check, two checks need the internet. They start **off**; turn them on in Settings if you
+want them.
 
 - **Privacy check, every 6 hours:** asks Mullvad's free public check service (`am.i.mullvad.net`) which address and
   provider the internet sees you as, and which DNS servers really answer your lookups. You are told when your

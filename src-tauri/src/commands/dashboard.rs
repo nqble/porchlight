@@ -66,6 +66,7 @@ pub async fn get_dashboard(app: AppHandle, state: State<'_, AppState>) -> Result
         ),
         settings: state.settings.lock().unwrap().clone(),
         version: app.package_info().version.to_string(),
+        update: state.update.lock().unwrap().clone(),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         scanning: state.scanning.load(Ordering::Relaxed),
         speed_started: Some(state.speed_started.load(Ordering::Relaxed))

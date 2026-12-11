@@ -17,3 +17,5 @@ The first public version (not released yet).
 - Optional checks that reach the internet, both off at first: a privacy check (public address, provider and which DNS
   servers answer) and a nightly speed test with Ookla's Speedtest CLI.
 - CSV export, light and dark themes, and Developer tools with simulated alerts.
+- Updates inside the app: a daily check (can be turned off), "Update available" in the window and one notification,
+  and "Update now" in Settings, which installs a signed update and restarts.

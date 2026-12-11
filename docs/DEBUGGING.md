@@ -10,7 +10,8 @@
   tools → "Save everything the app knows to dump.json" (or `porchlight.exe --run dump`), then copy `dump.json` from the
   data folder to `ui/dev/fixture.json`. Git ignores `ui/dev/`, so your own network never lands in the repository.
 - **URL options:** `?tab=overview|devices|internet|wifi`, `?theme=light|dark`, `?settings=1` (opens Settings),
-  `?open=N` (opens the Nth device's panel), `?y=N` (scrolls N pixels, for screenshots).
+  `?open=N` (opens the Nth device's panel), `?y=N` (scrolls N pixels, for screenshots), `?update=1` (shows a newer
+  version waiting, with "Update available").
 
 ## The app with real data
 
@@ -28,7 +29,7 @@ Open Settings and click the version line at the bottom five times. You can run a
 While the app runs, `"%LOCALAPPDATA%\Porchlight\porchlight.exe" --run <actions>` hands actions to it without opening
 the window, for example `--run scan,router-network`. Several actions are separated by commas. The full list, with what
 each does, is `ACTIONS` at the top of `src-tauri/src/debug.rs`: checks (`scan`, `online-check`, `speed-test`,
-`wifi-check`, `router-check`, `router-network`, `summary`), simulated alerts (`simulate-…`, `clear-test-alerts`),
+`wifi-check`, `router-check`, `router-network`, `summary`, `update-check`), simulated alerts (`simulate-…`, `clear-test-alerts`),
 resets (`reset-dns`, `reset-wifi`, `reset-online`) and `dump`.
 
 ## Log and timings

@@ -331,6 +331,16 @@ function Header({ data, onSettings }: { data: Dashboard; onSettings: () => void 
         </div>
       </div>
       <div class="flex items-center gap-2">
+        {data.update && (
+          <button
+            class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3 text-sm font-medium text-brand-700 transition-colors hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-950 dark:text-brand-300 dark:hover:bg-brand-900"
+            title={`Porchlight ${data.update.version} is ready to install`}
+            onClick={onSettings}
+          >
+            <Icon name="download" class="size-4" />
+            Update available
+          </button>
+        )}
         <button
           class="grid size-9 place-items-center rounded-lg border border-gray-200 bg-white text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-800 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
           aria-label="Settings"
