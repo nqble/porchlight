@@ -83,7 +83,7 @@ pub(crate) async fn wifi_check(app: &AppHandle, t: i64) {
                 suspicious = true;
                 alerts.push((b.bssid.clone(), format!(
                     "A Wi-Fi network named \"{}\" (like yours) is being broadcast by a device that isn't your router ({}, signal {}%). \
-                     It could be a new extender you added, or a fake copy set up to catch your devices. If you didn't add one, ask Claude to look.",
+                     It could be a new extender you added, or a fake copy set up to catch your devices. If you didn't add one, ask someone who knows networks to take a look.",
                     b.ssid, b.bssid, b.signal)));
             }
         }
@@ -91,7 +91,7 @@ pub(crate) async fn wifi_check(app: &AppHandle, t: i64) {
             suspicious = true;
             alerts.push((b.bssid.clone(), format!(
                 "An open network (no password) named \"{}\", like yours, is nearby ({}). Phones may join it by mistake. \
-                 This is a classic fake Wi-Fi trick; ask Claude to look.", b.ssid, b.bssid)));
+                 This is a classic fake Wi-Fi trick; ask someone who knows networks to take a look.", b.ssid, b.bssid)));
         }
         nearby.push(Nearby {
             ssid: b.ssid.clone(),

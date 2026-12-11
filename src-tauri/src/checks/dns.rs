@@ -26,7 +26,7 @@ pub(crate) async fn dns_check(app: &AppHandle, t: i64, dns: &[String], router: &
                 };
                 let body = format!(
                     "This PC now looks up websites through {} instead of {}. Fine if you changed it or installed a VPN; \
-                     if not, something may be redirecting your browsing. Ask Claude to look.",
+                     if not, something may be redirecting your browsing. Ask someone who knows networks to take a look.",
                     names(&now), names(&old)
                 );
                 if s.add_alert(t, "dns-changed", None, "This PC's DNS settings changed", &body)
@@ -64,7 +64,7 @@ pub(crate) async fn dns_check(app: &AppHandle, t: i64, dns: &[String], router: &
             } else {
                 format!(
                     "New lines in the Windows hosts file, which sends website names to fixed addresses: {}. Some apps add these on purpose; \
-                     malware does it to redirect websites. If you don't recognize them, ask Claude to look.",
+                     malware does it to redirect websites. If you don't recognize them, ask someone who knows networks to take a look.",
                     added.join("; ")
                 )
             };

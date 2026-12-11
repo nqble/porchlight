@@ -136,7 +136,7 @@ pub(crate) async fn router_guard(app: &AppHandle, t: i64, router: Ipv4Addr, foun
     {
         let body = format!(
             "The device at {} answers with your router's hardware address ({rmac}). Someone on your Wi-Fi may be trying to \
-             listen in on your traffic. Turn off devices you don't recognize, change the Wi-Fi password, and ask Claude to look.",
+             listen in on your traffic. Turn off devices you don't recognize, change the Wi-Fi password, and ask someone who knows networks to take a look.",
             f.ip
         );
         if state
@@ -161,7 +161,7 @@ pub(crate) async fn router_guard(app: &AppHandle, t: i64, router: Ipv4Addr, foun
                 if oip == rip {
                     let body = format!(
                         "Your router's hardware address changed from {omac} to {rmac}. That's expected if you got a new router \
-                         or your internet provider replaced it. If not, a device may be impersonating it: ask Claude to look."
+                         or your internet provider replaced it. If not, a device may be impersonating it: ask someone who knows networks to take a look."
                     );
                     if state
                         .store

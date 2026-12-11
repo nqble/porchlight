@@ -459,7 +459,7 @@ function Services({ d }: { d: Device }) {
       {ports?.some((o) => o.risky) && (
         <p class="mt-3 rounded-md bg-rose-50/70 px-3 py-2 text-xs text-rose-800 dark:bg-rose-950/30 dark:text-rose-200">
           What to do: update the device's app or firmware, turn the feature off in its settings if you can, or move it
-          to your guest Wi-Fi. Ask Claude if you're unsure.
+          to your guest Wi-Fi. Ask someone who knows networks if you're unsure.
         </p>
       )}
       {check.isError && (
