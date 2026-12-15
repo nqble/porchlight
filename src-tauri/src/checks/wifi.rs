@@ -142,6 +142,7 @@ pub(crate) async fn wifi_view(s: &store::Store) -> Result<Wifi, String> {
     Ok(Wifi {
         state: s.get("wifi-state").await?.unwrap_or_else(|| "unknown".into()),
         home_ssid: s.get("home-ssid").await?.filter(|h| !h.is_empty()),
+        connected_network: s.get("connected-network").await?.filter(|h| !h.is_empty()),
         nearby: s
             .get("wifi-nearby")
             .await?

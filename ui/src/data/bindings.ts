@@ -42,6 +42,12 @@ export const commands = {
 	checkRouterNetwork: (options?: InvokeOptions) => __TAURI_INVOKE<null>("check_router_network", undefined, options),
 	/** "It's mine" on a device that hands out addresses (a Pi-hole, a NAS): it no longer alerts. */
 	acceptDhcpServer: (ip: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("accept_dhcp_server", { ip }, options),
+	/** The pointer is on a button that opens the web browser: get ready, so the click doesn't wait. */
+	prepareBrowser: (options?: InvokeOptions) => __TAURI_INVOKE<void>("prepare_browser", undefined, options),
+	/** Opens the page that explains an alert (docs/alerts/<topic>.md in the repository) in the web browser. */
+	openHelp: (topic: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_help", { topic }, options),
+	/** Opens Porchlight's repository in the web browser. */
+	openRepository: (options?: InvokeOptions) => __TAURI_INVOKE<null>("open_repository", undefined, options),
 	/** Saves the device list and the daily history as spreadsheet files (CSV) in Downloads and shows them. */
 	exportData: (options?: InvokeOptions) => __TAURI_INVOKE<string>("export_data", undefined, options),
 	/** Developer tools: what the Developer section in Settings shows. */
@@ -145,7 +151,7 @@ export type Dashboard_Deserialize = {
 	/**  Up to the last 180 days, oldest first. */
 	daily: DayStat_Deserialize[],
 	wifi: Wifi_Deserialize,
-	/**  DNS servers this PC uses, with names ("194.242.2.4 (Mullvad)"). */
+	/**  DNS servers this PC uses, with names ("9.9.9.9 (Quad9)"). */
 	dns: string[],
 	/**  Active lines in the Windows hosts file (normally 0). */
 	hostsEntries: number,
@@ -176,7 +182,7 @@ export type Dashboard_Serialize = {
 	/**  Up to the last 180 days, oldest first. */
 	daily: DayStat_Serialize[],
 	wifi: Wifi_Serialize,
-	/**  DNS servers this PC uses, with names ("194.242.2.4 (Mullvad)"). */
+	/**  DNS servers this PC uses, with names ("9.9.9.9 (Quad9)"). */
 	dns: string[],
 	/**  Active lines in the Windows hosts file (normally 0). */
 	hostsEntries: number,
@@ -320,7 +326,6 @@ export type DnsServer = {
 	name: string,
 	organization: string,
 	country: string,
-	mullvad: boolean,
 };
 
 export type Health = Health_Serialize | Health_Deserialize;
@@ -406,9 +411,17 @@ export type Online_Deserialize = {
 	location?: string | null,
 	/**  Newest first: each time the address or provider changed. */
 	changes: PublicChange[],
-	/**  None = not checked. True when every server that answered is Mullvad's. */
-	dnsMullvad?: boolean | null,
+	/**  Who really answered this PC's lookups; empty when that wasn't checked. */
 	dnsServers: DnsServer[],
+	/**
+	 *  The DNS service this PC was set to at that check ("Quad9"). None when the check can't tell whose answers to
+	 *  expect: the router, a provider, a VPN or a service it doesn't know.
+	 */
+	dnsExpected?: string | null,
+	/**  Who answered instead of `dns_expected`; empty when all is as set, or it can't tell. */
+	dnsSkippedTo?: string[],
+	/**  The DNS addresses this PC was set to at that check, so a change is checked again soon. */
+	dnsSet?: string,
 };
 
 /**  What the internet sees: your public address, provider, and which DNS servers really answer your lookups. */
@@ -420,9 +433,17 @@ export type Online_Serialize = {
 	location: string | null,
 	/**  Newest first: each time the address or provider changed. */
 	changes: PublicChange[],
-	/**  None = not checked. True when every server that answered is Mullvad's. */
-	dnsMullvad: boolean | null,
+	/**  Who really answered this PC's lookups; empty when that wasn't checked. */
 	dnsServers: DnsServer[],
+	/**
+	 *  The DNS service this PC was set to at that check ("Quad9"). None when the check can't tell whose answers to
+	 *  expect: the router, a provider, a VPN or a service it doesn't know.
+	 */
+	dnsExpected: string | null,
+	/**  Who answered instead of `dns_expected`; empty when all is as set, or it can't tell. */
+	dnsSkippedTo: string[],
+	/**  The DNS addresses this PC was set to at that check, so a change is checked again soon. */
+	dnsSet: string,
 };
 
 /**  A network service a device answers on (found by the weekly open-services check). */
@@ -480,7 +501,7 @@ export type Settings_Deserialize = {
 	notifyNew?: boolean,
 	notifySecurity?: boolean,
 	notifyWatched?: boolean,
-	/**  Once a day: is your DNS really Mullvad, and your public address and provider (asks am.i.mullvad.net). */
+	/**  Every 6 hours: who answers your DNS lookups, and your public address and provider (asks am.i.mullvad.net). */
 	onlineChecks?: boolean,
 	/**  Nightly between 2 and 5 AM: the built-in speed test (download, upload, ping; network/speedtest.rs). */
 	speedTest?: boolean,
@@ -497,7 +518,7 @@ export type Settings_Serialize = {
 	notifyNew: boolean,
 	notifySecurity: boolean,
 	notifyWatched: boolean,
-	/**  Once a day: is your DNS really Mullvad, and your public address and provider (asks am.i.mullvad.net). */
+	/**  Every 6 hours: who answers your DNS lookups, and your public address and provider (asks am.i.mullvad.net). */
 	onlineChecks: boolean,
 	/**  Nightly between 2 and 5 AM: the built-in speed test (download, upload, ping; network/speedtest.rs). */
 	speedTest: boolean,
@@ -609,6 +630,8 @@ export type Wifi_Deserialize = {
 	/**  "ok", "off" (radio off or no adapter), "pick" (can't tell which network is yours), "unknown" (not checked yet). */
 	state: string,
 	homeSsid?: string | null,
+	/**  Windows' name for the network this PC was on at the last scan (the Wi-Fi's name on Wi-Fi). */
+	connectedNetwork?: string | null,
 	nearby: Nearby[],
 	/**  Last 7 days, one point per scan. */
 	history: WifiPoint_Deserialize[],
@@ -619,6 +642,8 @@ export type Wifi_Serialize = {
 	/**  "ok", "off" (radio off or no adapter), "pick" (can't tell which network is yours), "unknown" (not checked yet). */
 	state: string,
 	homeSsid: string | null,
+	/**  Windows' name for the network this PC was on at the last scan (the Wi-Fi's name on Wi-Fi). */
+	connectedNetwork: string | null,
 	nearby: Nearby[],
 	/**  Last 7 days, one point per scan. */
 	history: WifiPoint_Serialize[],

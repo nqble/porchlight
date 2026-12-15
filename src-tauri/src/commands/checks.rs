@@ -75,3 +75,21 @@ pub async fn run_speed_test(app: AppHandle) -> Result<(f64, f64), String> {
     let _ = app.emit("dashboard-updated", ());
     r
 }
+
+/// The pointer is on a button that opens the web browser: get ready, so the click doesn't wait.
+#[tauri::command]
+pub async fn prepare_browser() {
+    crate::network::links::prepare();
+}
+
+/// Opens the page that explains an alert (docs/alerts/<topic>.md in the repository) in the web browser.
+#[tauri::command]
+pub async fn open_help(topic: String) -> Result<(), String> {
+    crate::network::links::open_help(&topic)
+}
+
+/// Opens Porchlight's repository in the web browser.
+#[tauri::command]
+pub async fn open_repository() -> Result<(), String> {
+    crate::network::links::open_repository()
+}

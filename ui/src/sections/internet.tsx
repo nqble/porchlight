@@ -1,5 +1,5 @@
 // Internet tab cards: speed over time, what the internet sees (address and provider), who really answers this
-// PC's DNS lookups (and, for a PC set to Mullvad's DNS, whether any skip it), and the router's own open services.
+// PC's DNS lookups (and whether any skip the DNS it is set to), and the router's own open services.
 import {
   useAcceptDhcpServer,
   useCheckPorts,
@@ -8,14 +8,17 @@ import {
   useSpeedError,
   useSpeedTest,
 } from '../data/api';
+import { Help } from '../components/help';
 import { Icon } from '../components/icons';
 import { useTip } from '../components/tip';
 import { ago, fmtDate, fmtDay, fmtTime, label, type Dashboard, type Device, type SpeedPoint } from '../data/lib';
+import { dnsAnswer } from '../data/status';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 
-/** How long the built-in test takes: ping, then 10 s of download and 10 s of upload (network/speedtest.rs). */
-const SPEED_SECONDS = 22;
+/** How long the built-in test takes: picking a server (short tries of three), ping, then 10 s of download and 10 s
+ *  of upload (network/speedtest.rs). */
+const SPEED_SECONDS = 28;
 
 export const card =
   'rounded-xl border border-gray-200/70 bg-white shadow-sm shadow-gray-900/[0.03] dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-none';
@@ -164,8 +167,10 @@ function SpeedChart({ pts }: { pts: SpeedPoint[] }) {
   const H = 90,
     L = 36,
     top = 6;
-  const step = [10, 25, 50, 100, 250, 500].find((s) => Math.max(...pts.map((p) => p.mbps)) / s <= 4) ?? 1000;
-  const max = Math.ceil((Math.max(...pts.map((p) => Math.max(p.mbps, p.up ?? 0))) * 1.1) / step) * step;
+  // the grid fits both lines with at most four steps
+  const peak = Math.max(...pts.map((p) => Math.max(p.mbps, p.up ?? 0))) * 1.1;
+  const step = [10, 25, 50, 100, 250, 500, 1000, 2500].find((s) => peak / s <= 4) ?? 5000;
+  const max = Math.max(step, Math.ceil(peak / step) * step);
   const t0 = pts[0].t,
     t1 = pts[pts.length - 1].t;
   const x = (t: number) => (t1 === t0 ? (L + W - 10) / 2 : L + ((t - t0) / (t1 - t0)) * (W - L - 10));
@@ -271,10 +276,7 @@ function SpeedChart({ pts }: { pts: SpeedPoint[] }) {
 export function PrivacyCard({ data }: { data: Dashboard }) {
   const o = data.online;
   const check = useOnlineCheck();
-  const mullvadSet = data.dns.some((d) => d.includes('Mullvad'));
-  const dnsOk = o.dnsMullvad;
-  const others = o.dnsServers.filter((d) => !d.mullvad);
-  const answeredBy = [...new Set(o.dnsServers.map((d) => d.organization || d.name))].join(', ');
+  const dns = dnsAnswer(data);
   return (
     <div class={card}>
       <CardHead title="What the internet sees">
@@ -303,28 +305,20 @@ export function PrivacyCard({ data }: { data: Dashboard }) {
       ) : (
         <div class="divide-y divide-gray-100 dark:divide-neutral-800">
           <div class="flex items-start gap-3 px-5 py-4">
-            <Status tone={dnsOk == null ? 'idle' : dnsOk || !mullvadSet ? 'good' : 'bad'}>
-              <Icon name={dnsOk === false && mullvadSet ? 'warn' : 'shield'} class="size-4" />
+            <Status tone={dns.state === 'unchecked' ? 'idle' : dns.state === 'ok' ? 'good' : 'bad'}>
+              <Icon name={dns.state === 'skipped' ? 'warn' : 'shield'} class="size-4" />
             </Status>
             <div class="min-w-0 text-sm">
-              <div class="font-semibold">
-                {dnsOk == null
-                  ? 'DNS lookups not checked'
-                  : dnsOk
-                    ? 'Your lookups go to Mullvad, privately'
-                    : mullvadSet
-                      ? 'Some lookups skip Mullvad'
-                      : `Your lookups are answered by ${answeredBy || 'an unknown server'}`}
+              <div class="flex items-center gap-2 font-semibold">
+                {dns.text}
+                {dns.state === 'skipped' && <Help topic="dns-leak" about={dns.text} />}
               </div>
-              <div class="text-xs text-gray-500 dark:text-neutral-400">
-                {dnsOk
-                  ? `Answered by ${[...new Set(o.dnsServers.map((d) => d.name))].join(', ')}`
-                  : dnsOk === false
-                    ? mullvadSet
-                      ? `Answered by ${[...new Set(others.map((d) => d.organization || d.name))].join(', ')}. A VPN, browser setting or app may be going around it.`
-                      : ''
-                    : 'Runs once a day.'}
-              </div>
+              {dns.state === 'skipped' && (
+                <div class="text-xs text-gray-500 dark:text-neutral-400">
+                  Answered by {o.dnsSkippedTo.join(', ')}. Normal with a VPN or a filtering app; if you use neither,
+                  check the DNS settings in Windows.
+                </div>
+              )}
             </div>
           </div>
           <div class="flex items-start gap-3 px-5 py-4">
@@ -397,10 +391,13 @@ export function RouterCard({ data }: { data: Dashboard }) {
             <p class="text-gray-500 dark:text-neutral-400">Not checked yet.</p>
           ) : (
             <>
-              <p class={`mb-3 font-medium ${risky.length ? 'text-rose-700 dark:text-rose-300' : ''}`}>
+              <p
+                class={`mb-3 flex items-center gap-2 font-medium ${risky.length ? 'text-rose-700 dark:text-rose-300' : ''}`}
+              >
                 {risky.length
                   ? `${risky.length} risky service${risky.length > 1 ? 's' : ''} open on your router`
                   : 'No risky services open on your router'}
+                {risky.length > 0 && <Help topic="risky-ports" about="risky services" />}
               </p>
               <ul class="space-y-2.5">
                 {r.ports.map((p) => (
@@ -491,7 +488,7 @@ function Handout({ data }: { data: Dashboard }) {
         <>
           <p class="font-medium text-rose-700 dark:text-rose-300">
             Besides your router, {others.map((ip) => `${nameAt(data, ip)} (${ip})`).join(' and ')} answered. Devices
-            that take an address from it can be redirected.
+            that take an address from it can be redirected. <Help topic="dhcp-rogue" about="another device answered" />
           </p>
           <p class="mt-2 text-xs text-gray-500 dark:text-neutral-400">
             Set up on purpose (a Pi-hole or a NAS)? Mark it to stop alerts:

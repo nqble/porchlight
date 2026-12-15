@@ -1,11 +1,28 @@
 // Small building blocks shared by every section: cards, banners, number tiles, section headings and dots.
 import type { ComponentChildren } from 'preact';
 import { Icon } from './icons';
+import { commands } from '../data/bindings';
+import { Help } from './help';
 
 export const card =
   'rounded-xl border border-gray-200/70 bg-white shadow-sm shadow-gray-900/[0.03] dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-none';
 
 export const inTauri = '__TAURI_INTERNALS__' in window;
+
+/** For buttons that open the web browser: get ready when the pointer arrives, and act on press, not release, which saves
+ *  the length of a click. The keyboard has no press; its click arrives with `detail` 0. */
+export const onPress = (action: () => void) => ({
+  onPointerEnter: () => {
+    if (inTauri) void commands.prepareBrowser();
+  },
+  onPointerDown: (e: PointerEvent) => {
+    if (e.button === 0) action();
+  },
+  onClick: (e: MouseEvent) => {
+    e.stopPropagation();
+    if (e.detail === 0) action();
+  },
+});
 
 export function Dot({ tone, n, label }: { tone: 'bad' | 'warn'; n?: number; label: string }) {
   const c = tone === 'bad' ? 'bg-rose-600 text-white dark:bg-rose-500' : 'bg-amber-500 text-white';
@@ -29,11 +46,14 @@ export function Banner({
   tone,
   icon,
   title,
+  help,
   children,
 }: {
   tone: 'good' | 'warn' | 'bad';
   icon: string;
   title: string;
+  /** The page behind the "?" (components/help.tsx). */
+  help?: string;
   children: ComponentChildren;
 }) {
   const t = {
@@ -56,7 +76,10 @@ export function Banner({
         <Icon name={icon} class="size-5" />
       </div>
       <div class="pt-0.5">
-        <div class="text-[17px] font-semibold tracking-tight">{title}</div>
+        <div class="flex items-center gap-2 text-[17px] font-semibold tracking-tight">
+          {title}
+          {help && <Help topic={help} about={title} />}
+        </div>
         <div class="mt-0.5 flex flex-col text-sm text-gray-600 dark:text-neutral-400">{children}</div>
       </div>
     </div>
@@ -110,6 +133,25 @@ export function SectionHead({
     <div class="mb-3 flex min-h-8 items-center justify-between gap-4">
       <h2 class="text-[17px] font-semibold tracking-tight">{title}</h2>
       {children ?? <span class="text-xs text-gray-500 dark:text-neutral-400">{note}</span>}
+    </div>
+  );
+}
+
+/** A page's title in the Advanced view, with an optional fact beside it and buttons on the right. */
+export function PageHead({
+  title,
+  sub,
+  children,
+}: {
+  title: string;
+  sub?: ComponentChildren;
+  children?: ComponentChildren;
+}) {
+  return (
+    <div class="mb-[18px] flex min-h-8 items-center gap-3">
+      <h1 class="text-xl font-semibold tracking-tight">{title}</h1>
+      {sub && <span class="num text-[13px] text-gray-500 dark:text-neutral-400">{sub}</span>}
+      {children && <div class="ml-auto flex gap-2">{children}</div>}
     </div>
   );
 }

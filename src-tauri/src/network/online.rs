@@ -2,7 +2,7 @@
 //! `speedtest.rs`.
 //! - public_info(): am.i.mullvad.net tells which address and provider the internet sees.
 //! - dns_check(): a made-up name under dnsleak.am.i.mullvad.net; Mullvad answers with the DNS servers that
-//!   looked it up, so it shows whether lookups really go to Mullvad.
+//!   looked it up, whoever runs them. `checks/dns.rs` compares them with the DNS this PC is set to.
 use crate::model::DnsServer;
 use std::time::Duration;
 
@@ -65,7 +65,6 @@ pub fn dns_check() -> Result<Vec<DnsServer>, String> {
                 name: s("hostname"),
                 organization: s("organization"),
                 country: s("country"),
-                mullvad: x.get("mullvad_dns").and_then(|y| y.as_bool()).unwrap_or(false),
             }
         })
         .collect())

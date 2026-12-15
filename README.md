@@ -47,8 +47,8 @@ will be on the [Releases page](https://github.com/nqble/porchlight/releases). Th
 SmartScreen will warn you the first time ("Windows protected your PC" → More info → Run anyway).
 
 Once installed, Porchlight keeps itself up to date: once a day it asks GitHub whether a newer version is out, and
-shows **Update available** when there is one. It installs only when you click **Update now** (Settings → Updates), and
-only an update signed by the project is accepted. You can turn the daily check off in Settings.
+shows **Update ready** in the title bar when there is one. It installs only when you click **Update now** (Settings →
+Updates), and only an update signed by the project is accepted. You can turn the daily check off in Settings.
 
 ## Optional checks that leave your network
 
@@ -57,10 +57,11 @@ want them.
 
 - **Privacy check, every 6 hours:** asks Mullvad's free public check service (`am.i.mullvad.net`) which address and
   provider the internet sees you as, and which DNS servers really answer your lookups. It works whatever DNS you use
-  (your provider's, Quad9, Cloudflare...). You are told when your provider or public address changes, and, if your PC
-  is set to Mullvad's DNS, when some lookups skip it.
-- **Nightly speed test:** built in, nothing to install. About 20 seconds between 2 and 5 AM against Cloudflare's free
-  speed test service, the same one speed.cloudflare.com uses. The results stay on your PC.
+  (your router's, a VPN's, Quad9, Cloudflare...). You are told when your provider changes, and, if your PC is set to
+  Quad9, Cloudflare, Google or OpenDNS, when someone else answers some lookups.
+- **Nightly speed test:** built in, nothing to install. About 30 seconds between 2 and 5 AM against a nearby Speedtest
+  server (the ones speedtest.net uses, most run by internet providers), with no Ookla program. The results stay on
+  your PC.
 
 ## Build from source
 

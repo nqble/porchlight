@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { useCheckPorts, useForget, useIpHistory, useMarkKnown, useWatch } from '../data/api';
+import { Help } from '../components/help';
 import { Icon } from '../components/icons';
 import {
   DAY,
@@ -50,7 +51,7 @@ export function DeviceDetails({ d, p, now, onClose }: { d: Device; p: Presence; 
   const watching = watch.isPending ? !!watch.variables?.on : d.watch;
   const isPc = d.mac === 'THIS-PC';
   return (
-    <div class="fixed inset-0 z-40">
+    <div class="fixed inset-x-0 top-10 bottom-0 z-40">
       <div class="drawer-fade absolute inset-0 bg-gray-950/20 dark:bg-black/50" onClick={onClose} />
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`${label(d)} details`} class={PANEL}>
         {/* header */}
@@ -451,7 +452,8 @@ function Services({ d }: { d: Device }) {
       )}
       {ports?.some((o) => o.risky) && (
         <p class="mt-3 rounded-md bg-rose-50/70 px-3 py-2 text-xs text-rose-800 dark:bg-rose-950/30 dark:text-rose-200">
-          Update the device's app or firmware, turn the feature off in its settings, or move it to your guest Wi-Fi.
+          Update the device's app or firmware, turn the feature off in its settings, or move it to your guest Wi-Fi.{' '}
+          <Help topic="risky-ports" about="risky services" />
         </p>
       )}
       {check.isError && (

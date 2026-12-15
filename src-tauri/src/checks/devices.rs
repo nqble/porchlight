@@ -87,6 +87,14 @@ pub(crate) async fn scan_once(app: &AppHandle) -> Result<(), String> {
             dns_check(app, t, &dns, &info.router.to_string()).await;
             upnp_check(app, t, info.my_ip, info.router, false).await;
             dhcp_check(app, t, &info, false).await;
+            let network = tauri::async_runtime::spawn_blocking(probe::connected_network)
+                .await
+                .ok()
+                .flatten();
+            let _ = state
+                .store
+                .set("connected-network", network.as_deref().unwrap_or(""))
+                .await;
             if state.settings.lock().unwrap().wifi_listen {
                 wifi_check(app, t).await;
             }

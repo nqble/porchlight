@@ -1,6 +1,7 @@
 // The Wi-Fi as heard from this PC (its radio only listens), and the safety checks strip.
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useHomeWifi } from '../data/api';
+import { Help } from '../components/help';
 import { Icon } from '../components/icons';
 import {
   DAY,
@@ -14,30 +15,41 @@ import {
   type Wifi,
 } from '../data/lib';
 import { useTip } from '../components/tip';
+import { dnsAnswer } from '../data/status';
+import type { Page } from './advanced';
 
 // ---------- safety checks ----------
-type Check = { name: string; ok: boolean; text: string; icon: string };
+type Check = {
+  name: string;
+  ok: boolean;
+  text: string;
+  icon: string;
+  /** The page behind the "?" shown while the check warns (components/help.tsx). */
+  help: string;
+};
 
-/** Eight quiet checks: green tick or red warning, always with words. Each opens the tab with its details. */
+/** Eight quiet checks: green tick or red warning, always with words. Each opens the page with its details. */
 export function SafetyChecks({
   data,
   onGo,
+  narrow,
 }: {
   data: Dashboard;
-  onGo: (tab: 'devices' | 'internet' | 'wifi') => void;
+  onGo: (page: Page) => void;
+  /** Two columns, for a panel beside the connection chart. */
+  narrow?: boolean;
 }) {
   const open = (kinds: string[]) =>
     data.alerts.some((a: Alert) => kinds.includes(a.kind) && !a.dismissed && a.t > Date.now() - 7 * DAY);
   const w = data.wifi,
     o = data.online;
-  // the leak check is strict only for a PC set to Mullvad's DNS; for any other DNS it just says who answers
-  const mullvadSet = data.dns.some((d) => d.includes('Mullvad'));
-  const answeredBy = [...new Set(o.dnsServers.map((d) => d.organization || d.name))].join(', ');
-  const checks: (Check & { tab: 'devices' | 'internet' | 'wifi' })[] = [
+  const dns = dnsAnswer(data);
+  const checks: (Check & { tab: Page })[] = [
     {
       name: 'Router',
       icon: 'router',
-      tab: 'internet',
+      tab: 'router',
+      help: open(['router-spoof']) ? 'router-spoof' : 'router-changed',
       ok: !open(['router-spoof', 'router-changed']),
       text: open(['router-spoof', 'router-changed'])
         ? 'Something may be impersonating it'
@@ -46,7 +58,8 @@ export function SafetyChecks({
     {
       name: 'Port openings',
       icon: 'router',
-      tab: 'internet',
+      tab: 'router',
+      help: 'port-opened',
       ok: !open(['port-opened']),
       text: open(['port-opened'])
         ? 'A device opened a new one'
@@ -63,7 +76,8 @@ export function SafetyChecks({
     {
       name: 'Address handout',
       icon: 'router',
-      tab: 'internet',
+      tab: 'router',
+      help: !open(['dhcp-rogue']) && open(['router-dns-changed']) ? 'router-dns-changed' : 'dhcp-rogue',
       ok: !open(['dhcp-rogue', 'router-dns-changed']) && data.dhcp.state !== 'rogue',
       text: open(['dhcp-rogue'])
         ? 'Another device hands them out'
@@ -83,6 +97,7 @@ export function SafetyChecks({
       name: 'Fake Wi-Fi',
       icon: 'wifi',
       tab: 'wifi',
+      help: 'rogue-wifi',
       ok: !open(['rogue-wifi']),
       text: open(['rogue-wifi'])
         ? 'A copy of your Wi-Fi is nearby'
@@ -98,24 +113,20 @@ export function SafetyChecks({
       name: 'DNS lookups',
       icon: 'shield',
       tab: 'internet',
-      ok: !(o.dnsMullvad === false && mullvadSet) && !open(['dns-leak']),
+      help: 'dns-leak',
+      ok: dns.state !== 'skipped',
       text:
-        o.dnsMullvad == null
-          ? data.settings.onlineChecks
+        dns.state !== 'unchecked'
+          ? dns.text.replace('Your lookups are answered', 'Answered')
+          : data.settings.onlineChecks
             ? 'Not checked yet'
-            : 'Not checked: turned off in Settings'
-          : o.dnsMullvad
-            ? 'Lookups really go to Mullvad'
-            : mullvadSet
-              ? 'Some lookups skip Mullvad'
-              : answeredBy
-                ? `Answered by ${answeredBy}`
-                : 'Checked',
+            : 'Not checked: turned off in Settings',
     },
     {
       name: 'DNS settings',
       icon: 'globe',
       tab: 'internet',
+      help: 'dns-changed',
       ok: !open(['dns-changed']),
       text: open(['dns-changed'])
         ? 'Changed recently'
@@ -127,6 +138,7 @@ export function SafetyChecks({
       name: 'Hosts file',
       icon: 'doc',
       tab: 'internet',
+      help: 'hosts-changed',
       ok: !open(['hosts-changed']),
       text: open(['hosts-changed'])
         ? 'Changed recently'
@@ -138,6 +150,7 @@ export function SafetyChecks({
       name: 'Internet provider',
       icon: 'globe',
       tab: 'internet',
+      help: 'isp-changed',
       ok: !open(['isp-changed']),
       text: open(['isp-changed'])
         ? 'Looks different than before'
@@ -150,28 +163,35 @@ export function SafetyChecks({
   return (
     // 1px gaps over a grey card draw the dividers, whatever the number of columns
     <div
-      class="mb-8 grid grid-cols-4 gap-px overflow-hidden rounded-xl border border-gray-200/70 bg-gray-100 shadow-sm shadow-gray-900/[0.03] max-[1100px]:grid-cols-2 dark:border-neutral-800 dark:bg-neutral-800 dark:shadow-none"
+      class={`grid ${narrow ? 'grid-cols-2' : 'grid-cols-4 max-[1100px]:grid-cols-2'} gap-px overflow-hidden rounded-xl border border-gray-200/70 bg-gray-100 shadow-sm shadow-gray-900/[0.03] dark:border-neutral-800 dark:bg-neutral-800 dark:shadow-none`}
       aria-label="Safety checks"
     >
       {checks.map((c) => (
-        <button
-          onClick={() => onGo(c.tab)}
-          class="flex items-start gap-3 bg-white px-5 py-4 text-left transition-colors hover:bg-gray-50 dark:bg-neutral-900 dark:hover:bg-neutral-800/60"
-        >
-          <span
-            class={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full ${!c.ok ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300' : unchecked(c) ? 'bg-gray-100 text-gray-500 dark:bg-neutral-800 dark:text-neutral-400' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400'}`}
+        <div class="relative">
+          <button
+            onClick={() => onGo(c.tab)}
+            class={`flex size-full items-start gap-3 bg-white ${narrow ? 'px-4 py-3' : 'px-5 py-4'} text-left transition-colors hover:bg-gray-50 dark:bg-neutral-900 dark:hover:bg-neutral-800/60`}
           >
-            <Icon name={!c.ok ? 'warn' : unchecked(c) ? c.icon : 'ok'} class="size-3.5" />
-          </span>
-          <span class="min-w-0">
-            <span class="block text-sm font-semibold">{c.name}</span>
             <span
-              class={`block text-xs ${c.ok ? 'text-gray-500 dark:text-neutral-400' : 'font-medium text-rose-700 dark:text-rose-300'}`}
+              class={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full ${!c.ok ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300' : unchecked(c) ? 'bg-gray-100 text-gray-500 dark:bg-neutral-800 dark:text-neutral-400' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400'}`}
             >
-              {c.text}
+              <Icon name={!c.ok ? 'warn' : unchecked(c) ? c.icon : 'ok'} class="size-3.5" />
             </span>
-          </span>
-        </button>
+            <span class="min-w-0">
+              <span class="block text-sm font-semibold">{c.name}</span>
+              <span
+                class={`block text-xs ${c.ok ? 'text-gray-500 dark:text-neutral-400' : 'font-medium text-rose-700 dark:text-rose-300'}`}
+              >
+                {c.text}
+              </span>
+            </span>
+          </button>
+          {!c.ok && (
+            <span class="absolute top-3 right-3">
+              <Help topic={c.help} about={c.name} />
+            </span>
+          )}
+        </div>
       ))}
     </div>
   );

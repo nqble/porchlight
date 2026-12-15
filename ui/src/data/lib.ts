@@ -48,6 +48,8 @@ export interface IpSpan {
 export interface Wifi {
   state: string;
   homeSsid: string | null;
+  /** Windows' name for the network this PC is on (the Wi-Fi's name on Wi-Fi). */
+  connectedNetwork: string | null;
   nearby: Nearby[];
   history: { t: number; signal: number | null }[];
   checked: number | null;
@@ -56,7 +58,6 @@ export interface DnsServer {
   name: string;
   organization: string;
   country: string;
-  mullvad: boolean;
 }
 export interface Online {
   checked: number | null;
@@ -65,8 +66,12 @@ export interface Online {
   provider: string | null;
   location: string | null;
   changes: { t: number; ip: string; provider: string }[];
-  dnsMullvad: boolean | null;
+  /** Who really answered this PC's lookups; empty when that wasn't checked. */
   dnsServers: DnsServer[];
+  /** The DNS service this PC is set to, or null when the check can't tell whose answers to expect. */
+  dnsExpected: string | null;
+  /** Who answered instead of dnsExpected. */
+  dnsSkippedTo: string[];
 }
 export interface SpeedPoint {
   t: number;
@@ -311,6 +316,23 @@ export function deviceStats(mac: string, p: Presence): DeviceStats {
   }
   const usual = !best ? null : best[1] - best[0] >= 23 ? 'All day' : `${fmtHour(best[0])} – ${fmtHour(best[1] % 24)}`;
   return { days: daysOn.size, online, hours, usual };
+}
+
+/** For each of the last 7 days (oldest first): the share of that day's scans the device answered, or null when
+ *  the PC made no scans that day. Drawn as the small bars in the device list. */
+export function weekStrip(mac: string, p: Presence): (number | null)[] {
+  const on = p.present.get(mac) ?? [];
+  const start = new Date(Date.now() - 6 * DAY);
+  start.setHours(0, 0, 0, 0);
+  const scans = Array(7).fill(0),
+    seen = Array(7).fill(0);
+  p.scans.forEach((s, i) => {
+    const day = Math.floor((s.t - start.getTime()) / DAY);
+    if (day < 0 || day > 6) return;
+    scans[day]++;
+    if (on[i]) seen[day]++;
+  });
+  return scans.map((n, i) => (n ? seen[i] / n : null));
 }
 
 export const SECURITY = new Set([

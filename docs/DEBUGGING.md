@@ -9,9 +9,9 @@
   your own network as `ui/dev/fixture.json`. To preview with the network your PC is on: in the running app, Developer
   tools → "Save everything the app knows to dump.json" (or `porchlight.exe --run dump`), then copy `dump.json` from the
   data folder to `ui/dev/fixture.json`. Git ignores `ui/dev/`, so your own network never lands in the repository.
-- **URL options:** `?tab=overview|devices|internet|wifi`, `?theme=light|dark`, `?settings=1` (opens Settings),
+- **URL options:** `?view=simple|advanced`, `?page=overview|devices|internet|router|wifi|activity|alerts`, `?theme=light|dark`, `?settings=1` (opens Settings),
   `?open=N` (opens the Nth device's panel), `?y=N` (scrolls N pixels, for screenshots), `?update=1` (shows a newer
-  version waiting, with "Update available").
+  version waiting, with "Update ready").
 
 ## The app with real data
 

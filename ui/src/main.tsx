@@ -1,5 +1,5 @@
 // Entry point of the window: starts the data layer (TanStack Query) and draws the app. URL options for the browser
-// preview (?tab=, ?theme=, ?settings=1, ?open=N, ?y=N) are explained in docs/DEBUGGING.md.
+// preview (?view=, ?page=, ?theme=, ?settings=1, ?open=N, ?y=N) are explained in docs/DEBUGGING.md.
 import { render } from 'preact';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App } from './App';
@@ -44,6 +44,6 @@ if (import.meta.env.DEV) {
   setTimeout(() => {
     if (q.get('open'))
       (document.querySelectorAll('tbody tr.cursor-pointer')[Number(q.get('open'))] as HTMLElement | undefined)?.click();
-    if (q.get('y')) document.body.style.marginTop = `-${q.get('y')}px`;
+    if (q.get('y')) document.querySelector('#page, .overflow-y-auto')?.scrollTo(0, Number(q.get('y')));
   }, 1500);
 }

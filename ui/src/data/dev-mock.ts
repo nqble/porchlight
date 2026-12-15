@@ -94,6 +94,7 @@ export async function mockDashboard(): Promise<Dashboard> {
     wifi: {
       state: 'ok',
       homeSsid: home.ssid,
+      connectedNetwork: home.ssid,
       checked: now,
       nearby: [
         {
@@ -188,8 +189,9 @@ export async function mockDashboard(): Promise<Dashboard> {
         { t: now - 2 * 864e5, ip: home.publicIp, provider: home.provider },
         { t: now - 40 * 864e5, ip: home.oldPublicIp, provider: home.provider },
       ],
-      dnsMullvad: false,
-      dnsServers: [{ name: 'dns9.quad9.net', organization: 'Quad9', country: 'USA', mullvad: false }],
+      dnsServers: [{ name: 'dns9.quad9.net', organization: 'Quad9', country: 'USA' }],
+      dnsExpected: 'Quad9',
+      dnsSkippedTo: [] as string[],
     },
     speed: Array.from({ length: 9 }, (_, i) => ({
       t: now - (8 - i) * 7 * 864e5,

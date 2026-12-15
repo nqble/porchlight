@@ -155,6 +155,23 @@ pub fn wifi_scan() -> Result<Vec<Bss>, String> {
     Ok(parse_networks(&text))
 }
 
+/// The name Windows gives the network this PC reaches the internet through (its network profile, as in Settings →
+/// Network): the Wi-Fi's name on Wi-Fi, and on a cable usually the router's network name. None when offline.
+pub fn connected_network() -> Option<String> {
+    use wmi::Variant;
+    // IPv4Connectivity 4 = Internet: skips VPN and other adapters that only reach a private network
+    let con = wmi::WMIConnection::with_namespace_path("ROOT\\StandardCimv2").ok()?;
+    let rows: Vec<std::collections::HashMap<String, Variant>> = con
+        .raw_query("SELECT Name FROM MSFT_NetConnectionProfile WHERE IPv4Connectivity = 4")
+        .ok()?;
+    rows.iter()
+        .find_map(|r| match r.get("Name") {
+            Some(Variant::String(n)) => Some(n.trim().to_string()),
+            _ => None,
+        })
+        .filter(|n| !n.is_empty())
+}
+
 /// Reads `netsh wlan show networks mode=bssid` output (English Windows).
 pub fn parse_networks(text: &str) -> Vec<Bss> {
     let val = |l: &str| l.split_once(':').map(|(_, v)| v.trim().to_string()).unwrap_or_default();
@@ -278,27 +295,32 @@ pub fn hosts_entries() -> Option<Vec<String>> {
     )
 }
 
+/// Who runs a well-known public DNS server, by its address.
+pub fn dns_provider(ip: &str) -> Option<&'static str> {
+    const KNOWN: [(&str, &[&str]); 6] = [
+        ("Quad9", &["9.9.9.", "149.112.112.", "2620:fe::"]),
+        ("Cloudflare", &["1.1.1.", "1.0.0.", "2606:4700:4700:"]),
+        ("Google", &["8.8.", "2001:4860:4860:"]),
+        ("OpenDNS", &["208.67.222.", "208.67.220.", "2620:119:"]),
+        ("Mullvad", &["194.242.2.", "2a07:e340:"]),
+        ("Tailscale", &["100.100.100.100"]),
+    ];
+    KNOWN
+        .iter()
+        .find(|(_, starts)| starts.iter().any(|s| ip.starts_with(s)))
+        .map(|(name, _)| *name)
+}
+
 /// A friendly name for a DNS server address.
 pub fn dns_name(ip: &str, router: &str) -> String {
     let who = if ip == router {
-        "your router"
-    } else if ip.starts_with("194.242.2.") || ip.starts_with("2a07:e340:") {
-        "Mullvad"
-    } else if ip.starts_with("1.1.1.") || ip.starts_with("1.0.0.") {
-        "Cloudflare"
-    } else if ip.starts_with("8.8.") {
-        "Google"
-    } else if ip.starts_with("9.9.9.") || ip.starts_with("149.112.112.") {
-        "Quad9"
-    } else if ip.starts_with("100.100.100.100") {
-        "Tailscale"
+        Some("your router")
     } else {
-        ""
+        dns_provider(ip)
     };
-    if who.is_empty() {
-        ip.to_string()
-    } else {
-        format!("{ip} ({who})")
+    match who {
+        Some(who) => format!("{ip} ({who})"),
+        None => ip.to_string(),
     }
 }
 
@@ -320,6 +342,15 @@ mod tests {
             .chain("6.6.6.6 bank.com".encode_utf16().flat_map(|u| u.to_le_bytes()))
             .collect();
         assert_eq!(decode_text(&utf16), "6.6.6.6 bank.com", "Notepad's \"Unicode\"");
+    }
+
+    /// Asks Windows for the network's name on this PC: `cargo test connected_network -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "reads this PC's network"]
+    fn connected_network() {
+        let name = super::connected_network();
+        println!("found a name: {}", name.is_some());
+        assert!(name.is_some());
     }
 
     #[test]

@@ -77,11 +77,13 @@ body {
   }
 }
 /* "backwards", not "both": a finished animation that still holds a transform makes fixed panels (Settings, details) size to the page instead of the window */
-#app > * {
+#app > *,
+.appear {
   animation: appear 0.22s ease-out backwards;
 }
 @media (prefers-reduced-motion: reduce) {
-  #app > * {
+  #app > *,
+  .appear {
     animation: none;
   }
 }
@@ -126,8 +128,18 @@ body {
 .spin {
   animation: spin 0.9s linear infinite;
 }
+/* the title bar's dot while a scan runs */
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.pulse {
+  animation: pulse 1.2s ease-in-out infinite;
+}
 @media (prefers-reduced-motion: reduce) {
-  .spin {
+  .spin,
+  .pulse {
     animation: none;
   }
 }

@@ -131,7 +131,10 @@ pub(crate) fn open_window(app: &AppHandle) {
     let Ok(w) = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
         .title("Porchlight")
         .inner_size(1240.0, 880.0)
-        .min_inner_size(760.0, 560.0)
+        .min_inner_size(900.0, 600.0)
+        // the window draws its own title bar (ui/src/components/titlebar.tsx); Windows keeps the shadow and the
+        // resize edges
+        .decorations(false)
         .visible(false)
         .background_color(bg)
         .theme(tauri_theme(&theme))

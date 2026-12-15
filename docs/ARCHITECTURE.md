@@ -61,6 +61,7 @@ porchlight/
 │       │   ├── scan.rs       which network the PC is on, and the ARP sweep (no admin rights)
 │       │   ├── probe.rs      pings, open services, DNS servers, hosts file, Wi-Fi radio scan
 │       │   ├── upnp.rs       asks the router which ports devices opened (UPnP)
+│       │   ├── links.rs      opens the repository or an alert's help page in the web browser
 │       │   ├── dhcp.rs       one standard address request, to see who answers
 │       │   ├── online.rs     the requests that leave the home network
 │       │   └── updates.rs    asks GitHub for a newer version and installs it (signature checked)
@@ -79,11 +80,13 @@ porchlight/
     ├── dev/            your own network's dump for the preview (git ignores this folder)
     └── src/
         ├── main.tsx  App.tsx  style.css (design tokens: brand, status and chart colors)
-        ├── sections/       one file per part of the window: devices, details (the device panel), internet,
+        ├── sections/       one file per part of the window: simple (the Simple view), advanced (the Advanced view's
+        │                   sidebar and pages), alerts, activity, devices, details (the device panel), internet,
         │                   health, wifi, settings, developer
-        ├── components/     shared pieces: ui (cards, banners, tiles), charts, icons, logo, tip (tooltip)
+        ├── components/     shared pieces: titlebar (the window's own title bar), help (the "?" next to alerts), ui (cards, banners, tiles), charts,
+        │                   icons, logo, tip (tooltip)
         └── data/           api.ts (queries over the commands), bindings.ts (generated), lib.ts (types, formatting,
-                            presence), dev-mock.ts + sample-network.ts (the browser preview's made-up network)
+                            presence), status.ts (what needs a look), dev-mock.ts + sample-network.ts (the browser preview's made-up network)
 ```
 
 ## Data

@@ -55,7 +55,7 @@ pub const ACTIONS: &[(&str, &str)] = &[
     ("update-check", "Check for a newer version now"),
     ("simulate-new-device", "Simulate: a new device joined"),
     ("simulate-rogue-wifi", "Simulate: a copy of your Wi-Fi"),
-    ("simulate-dns-leak", "Simulate: private DNS bypassed"),
+    ("simulate-dns-leak", "Simulate: DNS bypassed"),
     ("simulate-risky", "Simulate: a risky service open"),
     ("simulate-port-opened", "Simulate: a device opened a port on the router"),
     ("simulate-rogue-dhcp", "Simulate: another device hands out addresses"),
@@ -82,7 +82,7 @@ pub async fn run(app: &AppHandle, action: &str) -> Result<String, String> {
         "online-check" => {
             if !crate::checks::internet::online_checks(app).await { return Err("a speed test is running".into()); }
             let o = crate::checks::internet::online_view(s).await?;
-            Ok(format!("public {} ({}), DNS via Mullvad: {:?}{}", o.public_ip.unwrap_or_default(), o.provider.unwrap_or_default(), o.dns_mullvad,
+            Ok(format!("public {} ({}), {}{}", o.public_ip.clone().unwrap_or_default(), o.provider.clone().unwrap_or_default(), crate::checks::internet::dns_summary(&o),
                 o.error.map(|e| format!(", error: {e}")).unwrap_or_default()))
         }
         "speed-test" => crate::checks::internet::speed_test(app).await.map(|(d, u)| format!("download {d} Mbps, upload {u} Mbps")),
@@ -111,7 +111,7 @@ pub async fn run(app: &AppHandle, action: &str) -> Result<String, String> {
             let (kind, title, body) = match a {
                 "simulate-new-device" => ("arrival", "[Test] New device on your Wi-Fi", "A simulated device joined. This is a test from Developer tools."),
                 "simulate-rogue-wifi" => ("rogue-wifi", "[Test] A copy of your Wi-Fi is nearby", "A simulated fake copy of your Wi-Fi. This is a test from Developer tools."),
-                "simulate-dns-leak" => ("dns-leak", "[Test] Your private DNS is being bypassed", "A simulated DNS bypass. This is a test from Developer tools."),
+                "simulate-dns-leak" => ("dns-leak", "[Test] Some website lookups skip your DNS", "A simulated DNS bypass. This is a test from Developer tools."),
                 "simulate-risky" => ("risky-ports", "[Test] A device has a risky service open", "A simulated risky service. This is a test from Developer tools."),
                 "simulate-port-opened" => ("port-opened", "[Test] A device opened a port on your router", "A simulated port opening. This is a test from Developer tools."),
                 "simulate-rogue-dhcp" => ("dhcp-rogue", "[Test] Another device is handing out network addresses", "A simulated second address handout. This is a test from Developer tools."),

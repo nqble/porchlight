@@ -66,7 +66,7 @@ pub(crate) async fn write_week_summary(app: &AppHandle) -> Result<(), String> {
         "checkedDevices": devices.iter().filter(|d| d.ports_checked.is_some()).count(),
         "wifi": wifi_json,
         "dns": dns_names,
-        "dnsMullvad": online_view(&state.store).await?.dns_mullvad,
+        "dnsSkippedTo": online_view(&state.store).await?.dns_skipped_to,
         "provider": online_view(&state.store).await?.provider,
         "speedMbps": state.store.get("speed-log").await?.and_then(|j| serde_json::from_str::<Vec<SpeedPoint>>(&j).ok()).and_then(|l| l.last().map(|p| p.mbps)),
         "speedUpMbps": state.store.get("speed-log").await?.and_then(|j| serde_json::from_str::<Vec<SpeedPoint>>(&j).ok()).and_then(|l| l.last().and_then(|p| p.up)),

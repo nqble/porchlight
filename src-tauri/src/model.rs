@@ -147,6 +147,8 @@ pub struct Wifi {
     /// "ok", "off" (radio off or no adapter), "pick" (can't tell which network is yours), "unknown" (not checked yet).
     pub state: String,
     pub home_ssid: Option<String>,
+    /// Windows' name for the network this PC was on at the last scan (the Wi-Fi's name on Wi-Fi).
+    pub connected_network: Option<String>,
     pub nearby: Vec<Nearby>,
     /// Last 7 days, one point per scan.
     pub history: Vec<WifiPoint>,
@@ -178,7 +180,7 @@ pub struct Dashboard {
     /// Up to the last 180 days, oldest first.
     pub daily: Vec<DayStat>,
     pub wifi: Wifi,
-    /// DNS servers this PC uses, with names ("194.242.2.4 (Mullvad)").
+    /// DNS servers this PC uses, with names ("9.9.9.9 (Quad9)").
     pub dns: Vec<String>,
     /// Active lines in the Windows hosts file (normally 0).
     pub hosts_entries: u32,
@@ -208,7 +210,7 @@ pub struct Settings {
     pub notify_new: bool,
     pub notify_security: bool,
     pub notify_watched: bool,
-    /// Once a day: is your DNS really Mullvad, and your public address and provider (asks am.i.mullvad.net).
+    /// Every 6 hours: who answers your DNS lookups, and your public address and provider (asks am.i.mullvad.net).
     pub online_checks: bool,
     /// Nightly between 2 and 5 AM: the built-in speed test (download, upload, ping; network/speedtest.rs).
     pub speed_test: bool,
@@ -248,7 +250,6 @@ pub struct DnsServer {
     pub name: String,
     pub organization: String,
     pub country: String,
-    pub mullvad: bool,
 }
 
 #[derive(Serialize, Deserialize, Type, Clone, Debug)]
@@ -313,9 +314,18 @@ pub struct Online {
     pub location: Option<String>,
     /// Newest first: each time the address or provider changed.
     pub changes: Vec<PublicChange>,
-    /// None = not checked. True when every server that answered is Mullvad's.
-    pub dns_mullvad: Option<bool>,
+    /// Who really answered this PC's lookups; empty when that wasn't checked.
     pub dns_servers: Vec<DnsServer>,
+    /// The DNS service this PC was set to at that check ("Quad9"). None when the check can't tell whose answers to
+    /// expect: the router, a provider, a VPN or a service it doesn't know.
+    #[serde(default)]
+    pub dns_expected: Option<String>,
+    /// Who answered instead of `dns_expected`; empty when all is as set, or it can't tell.
+    #[serde(default)]
+    pub dns_skipped_to: Vec<String>,
+    /// The DNS addresses this PC was set to at that check, so a change is checked again soon.
+    #[serde(default)]
+    pub dns_set: String,
 }
 
 #[derive(Serialize, Deserialize, Type, Clone, Debug)]

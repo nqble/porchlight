@@ -2,7 +2,7 @@
 
 How a new version gets from `main` to the people using Porchlight. The app updates itself: once a day (Settings →
 Updates) it reads `latest.json` from the newest **published** GitHub release, and when that names a higher version it
-shows "Update available" and sends one notification. Nothing installs until the user clicks **Update now**; then the
+shows "Update ready" and sends one notification. Nothing installs until the user clicks **Update now**; then the
 app downloads the installer, checks its signature, installs it quietly and restarts.
 
 ## How updates stay genuine

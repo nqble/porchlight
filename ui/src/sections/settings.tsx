@@ -48,7 +48,7 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
   const ssids = [...new Set(data.wifi.nearby.map((n) => n.ssid).filter(Boolean))];
 
   return (
-    <div class="fixed inset-0 z-40">
+    <div class="fixed inset-x-0 top-10 bottom-0 z-40">
       <div class="drawer-fade absolute inset-0 bg-gray-950/20 dark:bg-black/50" onClick={onClose} />
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Settings" class={PANEL}>
         <div class="sticky top-0 z-10 flex items-center justify-between rounded-t-2xl border-b border-gray-200 bg-white/95 px-6 py-4 backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/95">
@@ -148,10 +148,7 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
                 label="Privacy check every 6 hours"
               />
             </Row>
-            <Row
-              title="Nightly speed test"
-              sub="About 20 seconds between 2 and 5 AM, with Cloudflare's free speed test"
-            >
+            <Row title="Nightly speed test" sub="About 30 seconds between 2 and 5 AM, with a nearby Speedtest server">
               <Switch on={s.speedTest} onChange={(v) => set({ speedTest: v })} label="Nightly speed test" />
             </Row>
           </Group>

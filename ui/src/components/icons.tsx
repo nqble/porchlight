@@ -34,6 +34,8 @@ const P: Record<string, string> = {
   home: 'M4 11l8-6.5 8 6.5M6 9.5V19a1 1 0 001 1h3.5v-5h3v5H17a1 1 0 001-1V9.5',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   x: 'M6 6l12 12M18 6L6 18',
+  activity: 'M3 12h4l3-7 4 14 3-7h4',
+  search: 'M11 4.5a6.5 6.5 0 110 13 6.5 6.5 0 010-13zM20 20l-4-4',
 };
 
 export function Icon({ name, class: cls = 'size-4' }: { name: string; class?: string }) {

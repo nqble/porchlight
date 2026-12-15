@@ -1,26 +1,24 @@
-// The Devices tab: who is on the Wi-Fi now, grouped by kind, each row with its week of presence; the
-// "devices not seen for 30 days" list; and the recent activity feed on the Overview tab.
+// The Devices page: every device with search and filters, each row with its week of presence, and the "devices
+// not seen for 30 days" list. The comings-and-goings feed lives in activity.tsx.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { useForget, useMarkKnown, useRename } from '../data/api';
+import { useExport, useForget, useMarkKnown, useRename } from '../data/api';
 import { Icon } from '../components/icons';
 import {
   DAY,
   ago,
   dur,
   fmtDate,
-  fmtDay,
-  fmtTime,
-  isNight,
   kind,
   label,
   shortVendor,
+  weekStrip,
   type Dashboard,
   type Device,
   type Presence,
 } from '../data/lib';
-import { card, SectionHead } from '../components/ui';
+import { card, inTauri, PageHead, SectionHead } from '../components/ui';
 
-type Filter = 'online' | 'new' | 'all';
+type Filter = 'all' | 'online' | 'new' | 'followed';
 
 export function OldDevices({ devices, onOpen }: { devices: Device[]; onOpen: (mac: string) => void }) {
   const forget = useForget();
@@ -54,96 +52,102 @@ export function OldDevices({ devices, onOpen }: { devices: Device[]; onOpen: (ma
   );
 }
 
-export function Legend() {
-  return (
-    <span class="flex items-center gap-4">
-      <span class="flex items-center gap-1.5">
-        <i class="inline-block h-2 w-3 rounded-sm bg-brand-500 dark:bg-brand-400" />
-        On the Wi-Fi
-      </span>
-      <span class="flex items-center gap-1.5">
-        <i class="inline-block h-2 w-3 rounded-sm bg-gray-100 ring-1 ring-gray-200 dark:bg-neutral-800 dark:ring-neutral-700" />
-        Night, 12–6 AM
-      </span>
-      <span class="flex items-center gap-1.5">
-        <i class="hatch inline-block h-2 w-3 rounded-sm ring-1 ring-gray-200 dark:ring-neutral-700" />
-        PC off, no scans
-      </span>
-    </span>
-  );
-}
-
-export const GROUPS: [string, string[]][] = [
-  ['Phones, tablets and computers', ['phone', 'tablet', 'computer']],
-  ['TV and speakers', ['tv', 'speaker']],
-  ['Smart home', ['thermo', 'fan', 'plug']],
-  ['Network', ['router']],
-  ['Not sure what it is', ['unknown']],
+const FILTERS: [Filter, string][] = [
+  ['all', 'All'],
+  ['online', 'Online'],
+  ['new', 'New'],
+  ['followed', 'Followed'],
 ];
 
+/** The Devices page: search, filter chips and one row per device with its week of presence. */
 export function Devices({
-  devices,
+  data,
   online,
-  fresh,
   p,
   now,
   onOpen,
 }: {
-  devices: Device[];
+  data: Dashboard;
   online: Device[];
-  fresh: Device[];
   p: Presence;
   now: number;
   onOpen: (mac: string) => void;
 }) {
-  const [filter, setFilter] = useState<Filter>((localStorage.getItem('filter') as Filter) ?? 'online');
+  const devices = data.devices;
+  const exp = useExport();
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Filter>(() => {
+    const f = localStorage.getItem('filter');
+    return FILTERS.find(([x]) => x === f)?.[0] ?? 'all';
+  });
   const pick = (f: Filter) => {
     setFilter(f);
     localStorage.setItem('filter', f);
   };
-  const list = (filter === 'online' ? online : filter === 'new' ? fresh : devices)
+  const sets: Record<Filter, Device[]> = {
+    all: devices,
+    online,
+    new: devices.filter((d) => d.isNew),
+    followed: devices.filter((d) => d.watch),
+  };
+  const q = query.trim().toLowerCase();
+  const list = sets[filter]
+    .filter((d) => !q || `${label(d)} ${d.name ?? ''} ${d.vendor ?? ''} ${d.ip} ${d.mac}`.toLowerCase().includes(q))
     .slice()
     .sort(
       (a, b) =>
         Number(p.onlineNow(b.mac)) - Number(p.onlineNow(a.mac)) ||
         Number(b.isNew) - Number(a.isNew) ||
-        (filter === 'all' ? (b.lastSeen ?? 0) - (a.lastSeen ?? 0) : label(a).localeCompare(label(b))),
+        label(a).localeCompare(label(b)),
     );
   const counts = new Map<string, number>();
   devices.forEach((d) => counts.set(label(d), (counts.get(label(d)) ?? 0) + 1));
   const dups = new Set([...counts].filter(([, n]) => n > 1).map(([l]) => l));
-  const tabs: [Filter, string, number][] = [
-    ['online', 'Online now', online.length],
-    ['new', 'New', fresh.length],
-    ['all', 'All', devices.length],
-  ];
   return (
     <>
-      <SectionHead title="Devices">
-        <div
-          class="inline-flex gap-0.5 rounded-lg bg-gray-100 p-0.5 dark:bg-neutral-800"
-          role="group"
-          aria-label="Show devices"
+      <PageHead title="Devices" sub={`${devices.length} seen · ${online.length} online`}>
+        <button
+          class="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-[13px] transition-colors hover:bg-gray-50 disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:bg-neutral-800"
+          disabled={exp.isPending || !inTauri}
+          onClick={() => exp.mutate()}
         >
-          {tabs.map(([f, name, n]) => (
+          <Icon name="download" class="size-[15px]" />
+          Export
+        </button>
+      </PageHead>
+      <div class="mb-3 flex flex-wrap items-center gap-2">
+        <label class="flex w-72 items-center gap-2 rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-gray-400 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-500">
+          <Icon name="search" class="size-[15px] shrink-0" />
+          <input
+            type="search"
+            value={query}
+            onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
+            placeholder="Search name, maker or address"
+            aria-label="Search devices"
+            class="min-w-0 flex-1 bg-transparent text-[13px] text-gray-900 outline-none placeholder:text-gray-400 dark:text-neutral-100 dark:placeholder:text-neutral-500"
+          />
+        </label>
+        <div class="flex gap-1.5" role="group" aria-label="Show devices">
+          {FILTERS.map(([f, name]) => (
             <button
               aria-pressed={filter === f}
               onClick={() => pick(f)}
-              class={`rounded-md px-3 py-1 text-[13px] transition-colors ${filter === f ? 'bg-white font-semibold text-gray-900 shadow-sm dark:bg-neutral-950 dark:text-neutral-100' : 'text-gray-500 hover:text-gray-800 dark:text-neutral-400 dark:hover:text-neutral-200'}`}
+              class={`rounded-full border px-2.5 py-0.5 text-[12.5px] transition-colors ${filter === f ? 'border-gray-900 bg-gray-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900' : 'border-gray-200 bg-white text-gray-500 hover:text-gray-800 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100'}`}
             >
-              {name} <span class="num text-gray-500 dark:text-neutral-400">{n}</span>
+              {name} <span class="num">{sets[f].length}</span>
             </button>
           ))}
         </div>
-      </SectionHead>
-      <div class={`${card} overflow-hidden`}>
+      </div>
+      <div class={`${card} mb-8 overflow-hidden`}>
         <table class="w-full border-collapse text-sm">
           <thead>
-            <tr class="border-b border-gray-100 text-left text-[11px] font-semibold tracking-wider text-gray-500 uppercase dark:border-neutral-800 dark:text-neutral-400">
-              <th class="px-4 py-3 font-semibold">Device</th>
-              <th class="px-4 py-3 font-semibold">Status</th>
-              <th class="px-4 py-3 font-semibold max-[900px]:hidden">First seen</th>
-              <th class="px-4 py-3 font-semibold max-[900px]:hidden">Address</th>
+            <tr class="border-b border-gray-200 text-left text-[11.5px] font-semibold tracking-wider text-gray-500 uppercase dark:border-neutral-800 dark:text-neutral-400">
+              <th class="px-4 py-2.5 font-semibold">Device</th>
+              <th class="px-4 py-2.5 font-semibold">Status</th>
+              <th class="px-4 py-2.5 font-semibold max-[1000px]:hidden">This week</th>
+              <th class="px-4 py-2.5 font-semibold max-[1100px]:hidden">Address</th>
+              <th class="px-4 py-2.5 font-semibold max-[1000px]:hidden">First seen</th>
               <th class="w-8">
                 <span class="sr-only">Details</span>
               </th>
@@ -151,36 +155,38 @@ export function Devices({
           </thead>
           <tbody>
             {list.length ? (
-              GROUPS.map(([gname, kinds]) => {
-                const rows = list.filter((d) => kinds.includes(kind(d)[0]));
-                if (!rows.length) return null;
-                return (
-                  <>
-                    <tr class="bg-gray-50/70 dark:bg-neutral-800/30">
-                      <td
-                        colSpan={5}
-                        class="px-4 pt-3 pb-1.5 text-xs font-semibold text-gray-500 dark:text-neutral-400"
-                      >
-                        {gname} <span class="num font-normal text-gray-500 dark:text-neutral-400">{rows.length}</span>
-                      </td>
-                    </tr>
-                    {rows.map((d) => (
-                      <Row key={d.mac} d={d} p={p} now={now} dup={dups.has(label(d))} onOpen={onOpen} />
-                    ))}
-                  </>
-                );
-              })
+              list.map((d) => <Row key={d.mac} d={d} p={p} now={now} dup={dups.has(label(d))} onOpen={onOpen} />)
             ) : (
               <tr>
-                <td colSpan={5} class="px-4 py-12 text-center text-gray-500 dark:text-neutral-400">
-                  {filter === 'new' ? 'No new devices this week.' : 'No devices to show.'}
+                <td colSpan={6} class="px-4 py-12 text-center text-gray-500 dark:text-neutral-400">
+                  {q
+                    ? 'No device matches that search.'
+                    : filter === 'new'
+                      ? 'No new devices this week.'
+                      : 'No devices to show.'}
                 </td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
+      <OldDevices devices={devices} onOpen={onOpen} />
     </>
+  );
+}
+
+/** Seven small bars, one per day: how much of the day the device was on the Wi-Fi. */
+function Week({ days }: { days: (number | null)[] }) {
+  return (
+    <span class="inline-flex h-4 items-end gap-0.5" aria-label="On the Wi-Fi in the last 7 days">
+      {days.map((v) =>
+        v ? (
+          <i class="w-[7px] rounded-sm bg-brand-500 dark:bg-brand-400" style={{ height: `${4 + v * 12}px` }} />
+        ) : (
+          <i class={`h-[3px] w-[7px] rounded-sm ${v == null ? 'hatch' : 'bg-gray-200 dark:bg-neutral-700'}`} />
+        ),
+      )}
+    </span>
   );
 }
 
@@ -253,8 +259,8 @@ export function Row({
                   </span>
                 )}
                 {d.isNew && (
-                  <span class="rounded bg-brand-50 px-1.5 py-px text-[10px] font-bold tracking-wide text-brand-700 dark:bg-brand-950 dark:text-brand-300">
-                    NEW
+                  <span class="rounded-full bg-amber-50 px-[7px] py-px text-[11px] font-bold text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                    New
                   </span>
                 )}
                 {d.ports?.some((o) => o.risky) && (
@@ -313,12 +319,15 @@ export function Row({
           </span>
         )}
       </td>
-      <td class="num px-4 py-2.5 text-[13px] text-gray-500 max-[900px]:hidden dark:text-neutral-400">
-        {fmtDate(d.firstSeen ?? 0)}
+      <td class="px-4 py-2.5 max-[1000px]:hidden">
+        <Week days={weekStrip(d.mac, p)} />
       </td>
-      <td class="num selectable px-4 py-2.5 text-xs leading-snug text-gray-500 max-[900px]:hidden dark:text-neutral-400">
+      <td class="num selectable px-4 py-2.5 font-mono text-xs leading-snug text-gray-500 max-[1100px]:hidden dark:text-neutral-400">
         <span class="block">{d.ip}</span>
         {d.mac !== 'THIS-PC' && <span class="block">{d.mac}</span>}
+      </td>
+      <td class="num px-4 py-2.5 text-[13px] text-gray-500 max-[1000px]:hidden dark:text-neutral-400">
+        {fmtDate(d.firstSeen ?? 0)}
       </td>
       <td class="pr-3 text-gray-300 dark:text-neutral-600">
         <button
@@ -330,90 +339,5 @@ export function Row({
         </button>
       </td>
     </tr>
-  );
-}
-
-// ---------- feed ----------
-export function Feed({ data, p, onOpen }: { data: Dashboard; p: Presence; onOpen: (mac: string) => void }) {
-  const devs = new Map(data.devices.map((d) => [d.mac, d]));
-  const items = p.events.slice(0, 120);
-  let day = '';
-  return (
-    <>
-      <div class={`${card} ${items.length ? 'pb-8' : 'mb-10'} max-h-[420px] overflow-auto pt-1`}>
-        {items.length ? (
-          <ul>
-            {items.map((e) => {
-              const d = devs.get(e.mac);
-              if (!d) return null;
-              const dd = fmtDay(e.t),
-                sep = dd !== day;
-              day = dd;
-              return (
-                <>
-                  {sep && (
-                    <li class="sticky top-0 bg-white/95 px-5 pt-3 pb-1 text-xs font-semibold text-gray-500 backdrop-blur dark:bg-neutral-900/95 dark:text-neutral-400">
-                      {dd}
-                    </li>
-                  )}
-                  <li class="flex items-start gap-3 px-5 py-2 text-sm">
-                    <span class="num w-16 shrink-0 pt-px text-xs text-gray-500 dark:text-neutral-400">
-                      {fmtTime(e.t)}
-                    </span>
-                    <i
-                      class={`mt-1.5 size-2 shrink-0 rounded-full ${e.type === 'leave' ? 'bg-gray-300 dark:bg-neutral-700' : e.type === 'new' ? 'bg-brand-500' : 'bg-good'}`}
-                    />
-                    <span class="min-w-0">
-                      <button class="text-left font-medium hover:underline" onClick={() => onOpen(d.mac)}>
-                        {label(d)}
-                        {data.devices.filter((x) => label(x) === label(d)).length > 1 && (
-                          <span class="num font-normal text-gray-500 dark:text-neutral-400">
-                            {' '}
-                            .{d.ip.split('.').pop()}
-                          </span>
-                        )}
-                      </button>{' '}
-                      <span class="text-gray-500 dark:text-neutral-400">
-                        {e.type === 'new'
-                          ? 'connected for the first time'
-                          : e.type === 'join'
-                            ? 'connected'
-                            : 'disconnected'}
-                      </span>
-                      {e.was != null && e.type !== 'new' && (
-                        <span class="text-gray-500 dark:text-neutral-400">
-                          {' '}
-                          · {e.type === 'join' ? `after ${dur(e.was)} away` : `was on for ${dur(e.was)}`}
-                        </span>
-                      )}
-                      {isNight(e.t) && e.type === 'new' && (
-                        <span class="ml-1.5 rounded bg-amber-50 px-1.5 py-px text-[10px] font-semibold text-amber-700 dark:bg-amber-950 dark:text-amber-300">
-                          Late night
-                        </span>
-                      )}
-                    </span>
-                  </li>
-                </>
-              );
-            })}
-          </ul>
-        ) : (
-          <div class="px-6 py-12 text-center text-sm text-gray-500 dark:text-neutral-400">
-            Nothing yet. Devices connecting and disconnecting show up here after a few scans.
-          </div>
-        )}
-        {items.length > 0 && (
-          <div
-            aria-hidden="true"
-            class="pointer-events-none sticky -bottom-8 -mb-8 h-8 bg-gradient-to-t from-white to-transparent dark:from-neutral-900"
-          />
-        )}
-      </div>
-      {items.length > 0 && (
-        <p class="mt-2 mb-10 text-xs text-gray-500 dark:text-neutral-400">
-          Times are within {data.settings.scanMinutes} minutes, the time between scans.
-        </p>
-      )}
-    </>
   );
 }

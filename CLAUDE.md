@@ -46,7 +46,7 @@ something nobody can see already.
 - **No hint that repeats its title or value.** "Theme" needs no "Choose light or dark"; "Unchanged · Quad9" needs no
   "This is normal". A heading gets a note only when it adds a fact (a time, a count), never a description.
 - **Say a thing once per screen.** "Everything stays on this PC", how often scans run, and what a check does live in
-  one place (the footer, Settings or PRIVACY.md), not under every card.
+  one place (Settings or PRIVACY.md), not under every card.
 - **No explainer paragraphs under cards.** If a result needs explaining, the result's own line says it; background
   belongs in the README.
 - **Short:** a setting's description is one line (under about 60 characters, no full stop); an empty state is one
@@ -54,6 +54,8 @@ something nobody can see already.
 - **Alerts and notifications** keep the three parts from principle 5 (what happened, why it matters, what to do), each
   once and in one sentence where possible. Give one concrete action; "ask someone who knows networks" only when there
   is no action the reader can take.
+- **Every alert has a help page:** `docs/alerts/<kind>.md`, opened by the "?" beside it (`npm test` fails without one).
+  The window says it in a sentence; the page has the likely reasons, harmless first, and the steps.
 - **Plain words over terms.** If a technical word is needed (DNS, UPnP), the title says what it means in practice.
 
 ## 3. Code shape

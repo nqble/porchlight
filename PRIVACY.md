@@ -34,9 +34,13 @@ To the internet:
 - **Only if you turn it on (off at first): the privacy check, every 6 hours.** A request to Mullvad's public check
   service, `am.i.mullvad.net`, which sees your public address (as every website does) and answers with your provider and
   which DNS servers answered a made-up name. Mullvad describes how it handles these requests on its website.
-- **Only if you turn it on (off at first): the nightly speed test.** About 20 seconds of downloading from and
-  uploading to Cloudflare's free speed test service (`speed.cloudflare.com`), which sees your public address and the
-  test traffic, as with any website. The results are worked out and kept on your PC; none are sent to Cloudflare.
+- **Only if you turn it on (off at first): the nightly speed test.** About 30 seconds of downloading from and
+  uploading to a Speedtest server (the ones speedtest.net uses, most run by internet providers). The list of nearby
+  servers comes from `www.speedtest.net`, which sees your public address to find servers near it; Porchlight then
+  uses the quickest of them, which sees your public address and the test traffic, as with any website. No Ookla
+  program is involved. The results are worked out and kept on your PC; none are sent anywhere.
+- **Only when you click the GitHub logo or a "?" next to an alert:** your web browser opens the repository, or the
+  page about that alert, on GitHub, which then sees that visit, as any website would. Which device or network the alert is about is not part of it.
 
 ## For contributors
 
