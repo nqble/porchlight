@@ -196,6 +196,11 @@ export async function mockDashboard(): Promise<Dashboard> {
     speed: Array.from({ length: 9 }, (_, i) => ({
       t: now - (8 - i) * 7 * 864e5,
       mbps: 290 + Math.round(Math.sin(i) * 25) - (i === 5 ? 120 : 0),
+      up: 240 + Math.round(Math.cos(i) * 18) - (i === 5 ? 60 : 0),
+      ping: 12 + (i % 3),
+      jitter: 0.6,
+      server: 'Example Fiber, Springfield',
+      url: null,
     })),
     settings: {
       scanMinutes: 15,
