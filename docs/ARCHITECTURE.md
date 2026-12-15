@@ -4,6 +4,28 @@ A small Tauri 2 app: a Rust process that runs in the tray and does all the work,
 TypeScript, Tailwind CSS) that only shows what the Rust side found. The window asks for everything through typed
 Tauri commands (tauri-specta writes `ui/src/data/bindings.ts`); it never touches the network or the database itself.
 
+```mermaid
+flowchart LR
+  subgraph app["Porchlight (Rust, in the tray)"]
+    checks["checks/<br>when to look, what it means"]
+    network["network/<br>the only code that talks to the network"]
+    store[("store/<br>local database")]
+    commands["commands/<br>what the window can ask"]
+  end
+  window["Window (ui/)<br>only while it is open"]
+  home(["Home network"])
+  internet(["Internet"])
+
+  checks --> network
+  network <--> home
+  network -.->|"few requests, all in PRIVACY.md"| internet
+  checks <--> store
+  checks --> alerts["Notifications and tray icon"]
+  window <-->|typed commands| commands
+  commands --> checks
+  commands <--> store
+```
+
 ## How it works
 
 1. Every 15 minutes (`checks/devices.rs`) the app finds the home network the PC is on, sweeps it for devices
@@ -15,8 +37,8 @@ Tauri commands (tauri-specta writes `ui/src/data/bindings.ts`); it never touches
    (docs/RELEASING.md).
 4. Each check learns what is normal first, saves what it finds in a local libSQL database (`store/`), and raises an
    alert when something changes. The tray icon (`tray.rs`) turns amber or red while something needs a look.
-5. The window (`window.rs`) is created when opened and destroyed when closed, so between looks only the tray icon
-   is in memory.
+5. The window (`window.rs`) is created when opened and destroyed 10 minutes after it is closed, so between looks only
+   the tray icon is in memory ([decision 0004](decisions/0004-the-window-exists-only-while-open.md)).
 
 ## Folder map
 
@@ -26,8 +48,9 @@ porchlight/
 ├── .github/            CI (checks every pull request on Windows), the Release workflow (signed installer and
 │                       update file on a draft release), issue and pull request templates, dependabot
 ├── assets/logo/        the logo and tray icons as SVG drawings; the app's icons are made from them
-├── docs/               you are here. README.md is the index; decisions/ explains why things are the way they are;
-│                       proposals/ holds what is not settled yet (the brand)
+├── docs/               you are here. README.md is the index; USING.md is the user guide; alerts/ has a page per
+│                       alert (the "?" in the app opens them); decisions/ explains why things are the way they are;
+│                       proposals/ holds what is not settled yet; images/ are the README's screenshots
 ├── tools/              make-icons.mjs (icons from the drawings), update-makers.mjs (device makers from the IEEE
 │                       registry), check-privacy.mjs (only network/ talks to the network), time-open.ps1 (how fast
 │                       the window opens); for releases: set-version.mjs, changelog-section.mjs,
@@ -44,15 +67,15 @@ porchlight/
 │       │   ├── mod.rs        the list of commands (tauri-specta)
 │       │   ├── dashboard.rs  everything the dashboard shows, in one call
 │       │   ├── devices.rs    names, "I know this one", watching, forgetting, open services, alerts
-│       │   ├── settings.rs   home Wi-Fi, start with Windows, theme, the Settings tab
-│       │   ├── checks.rs     the "Check now" buttons
+│       │   ├── settings.rs   home Wi-Fi, start with Windows, theme, the Settings panel
+│       │   ├── checks.rs     the "Check now" buttons, and opening help pages
 │       │   ├── updates.rs    "Check now" and "Update now" for updates
 │       │   ├── export.rs     CSV export to Downloads
 │       │   └── developer.rs  Developer tools
 │       ├── checks/         the background work, one file per kind of check (when to run, what it means)
 │       │   ├── devices.rs    the scan: joins, new devices, router impersonation, open services, unusual hours
 │       │   ├── router_network.rs  port openings (UPnP) and address handout (DHCP), with their baselines
-│       │   ├── dns.rs        this PC's DNS servers and hosts file
+│       │   ├── dns.rs        this PC's DNS servers and hosts file, and whether the DNS it is set to really answers
 │       │   ├── wifi.rs       copies of the home Wi-Fi's name nearby
 │       │   ├── health.rs     router and internet response every minute; the weekly summary file
 │       │   ├── internet.rs   the optional checks that leave the network: privacy check and speed test
@@ -63,7 +86,8 @@ porchlight/
 │       │   ├── upnp.rs       asks the router which ports devices opened (UPnP)
 │       │   ├── links.rs      opens the repository or an alert's help page in the web browser
 │       │   ├── dhcp.rs       one standard address request, to see who answers
-│       │   ├── online.rs     the requests that leave the home network
+│       │   ├── online.rs     the privacy check: public address, provider, and who answers DNS lookups
+│       │   ├── speedtest.rs  the speed test against a nearby Speedtest server
 │       │   └── updates.rs    asks GitHub for a newer version and installs it (signature checked)
 │       ├── store/          the local database (libSQL), one file per group of tables
 │       │   ├── mod.rs        opening it, the schema, small key-value settings
@@ -83,11 +107,21 @@ porchlight/
         ├── sections/       one file per part of the window: simple (the Simple view), advanced (the Advanced view's
         │                   sidebar and pages), alerts, activity, devices, details (the device panel), internet,
         │                   health, wifi, settings, developer
-        ├── components/     shared pieces: titlebar (the window's own title bar), help (the "?" next to alerts), ui (cards, banners, tiles), charts,
-        │                   icons, logo, tip (tooltip)
+        ├── components/     shared pieces: titlebar (the window's own title bar), help (the "?" next to alerts), ui
+        │                   (cards, banners, tiles), charts, icons, logo, tip (tooltip)
         └── data/           api.ts (queries over the commands), bindings.ts (generated), lib.ts (types, formatting,
-                            presence), status.ts (what needs a look), dev-mock.ts + sample-network.ts (the browser preview's made-up network)
+                            presence), status.ts (what needs a look), dev-mock.ts + sample-network.ts (the browser
+                            preview's made-up network)
 ```
+
+## Where to start
+
+| You want to | Start in |
+|---|---|
+| Add or change a check | `checks/`, with the network part in `network/` and a page in `docs/alerts/` |
+| Change what the window shows | `ui/src/sections/`, using `npm run vite` |
+| Give the window new data | `model.rs` and `commands/`, then `npm run bindings` |
+| Keep something new on disk | `store/` (the schema is in `store/mod.rs`) |
 
 ## Data
 

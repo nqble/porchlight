@@ -4,9 +4,20 @@ Thanks for wanting to help. Porchlight is a small project kept up in spare time,
 saves everyone work: say what you'd like to change and why, and wait for a yes before spending days on it.
 Small fixes (a typo, a clear bug with a clear fix) can go straight to a pull request.
 
+## Ways to help
+
+- **Report a bug or an idea** as an [issue](https://github.com/nqble/porchlight/issues/new/choose). Replace device names,
+  addresses and your Wi-Fi's name with made-up ones first.
+- **Improve a help page** in [docs/alerts/](docs/alerts/README.md), above all if an alert had a reason the page doesn't
+  mention. No code needed.
+- **Try it on a different network:** other routers, mesh systems, and Windows in another language are where it is least
+  tested.
+- **Write code.** Read on.
+
 ## Set up
 
-You need Windows 10 or 11, [Rust](https://rustup.rs) (stable), and [Node.js](https://nodejs.org) 20 or newer.
+You need Windows 10 or 11, [Rust](https://rustup.rs) (stable, with the Microsoft C++ build tools its installer offers),
+and [Node.js](https://nodejs.org) 20 or newer.
 
 ```
 npm ci
@@ -38,7 +49,8 @@ short:
   it is for. Comments explain why, not what.
 - **Small files.** A new feature gets its own module; keep files under about 400 lines.
 - **Light.** No timers or polling while nothing is happening, and the window stays fully destroyed when closed.
-- **Plain words for users.** Every alert says what happened, why it matters and what to do, without jargon.
+- **Plain words for users.** Every alert says what happened, why it matters and what to do, without jargon, and has a page
+  in [docs/alerts/](docs/alerts/README.md).
 - **No sample data from a real network.** The preview's sample home (`ui/src/data/sample-network.ts`) is made up.
   A dump of your own network belongs in `ui/dev/`, which git ignores.
 

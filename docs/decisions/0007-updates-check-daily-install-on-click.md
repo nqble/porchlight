@@ -5,7 +5,7 @@ someone off by default, but an update check is different: it asks the project's 
 and sends nothing about the home network. An app that never learns about fixes is the bigger risk.
 
 **Decision.** "Check for updates once a day" starts **on** (Settings → Updates turns it off). The check reads
-`latest.json` from the newest published release; a newer version shows "Update available" in the window and one
+`latest.json` from the newest published release; a newer version shows "Update ready" in the window and one
 notification. Installing always waits for the user's click on "Update now", and every download must carry a signature
 from the project's update key (docs/RELEASING.md), or it is refused.
 

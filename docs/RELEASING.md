@@ -38,5 +38,5 @@ A bad release: publish a fixed, higher version. Users who already installed the 
 
 `npm run build:release` with the key in `TAURI_SIGNING_PRIVATE_KEY` builds the signed installer and its `.sig` file
 locally, and `node tools/update-manifest.mjs <version> <notes file> <installer.sig> latest.json` writes the update file,
-so both can be checked before anything is uploaded. While the repository is private, the update check can't read the
-releases (GitHub answers "not found"), and the app says no published version was found.
+so both can be checked before anything is uploaded. Until a release is published (or while the repository is private),
+GitHub answers the update check with "not found", and the app says no published version was found.

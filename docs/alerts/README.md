@@ -1,6 +1,6 @@
 # What each alert means
 
-The **?** next to an alert in Porchlight opens its page here. Each page says what you are seeing, why it happens (the
+The **?** next to an alert in [Porchlight](../../README.md) opens its page here. Each page says what you are seeing, why it happens (the
 harmless reasons first), what to do, and how Porchlight decided.
 
 | In the app | Page | How worried to be |
