@@ -212,8 +212,13 @@ pub struct Settings {
     pub notify_watched: bool,
     /// Every 6 hours: who answers your DNS lookups, and your public address and provider (asks am.i.mullvad.net).
     pub online_checks: bool,
-    /// Nightly between 2 and 5 AM: the built-in speed test (download, upload, ping; network/speedtest.rs).
+    /// The built-in speed test (download, upload, ping; network/speedtest.rs), on the schedule below.
     pub speed_test: bool,
+    /// The hour the speed test starts, 0-23 (local time). If the PC is asleep or offline then, it tries in the next
+    /// few hours (checks/internet.rs).
+    pub speed_hour: u32,
+    /// Days between speed tests: 1, 3 or 7.
+    pub speed_days: u32,
     /// Once a day: ask GitHub whether a newer Porchlight is out (checks/updates.rs). Installing always waits for a click.
     pub update_check: bool,
 }
@@ -238,6 +243,9 @@ impl Default for Settings {
             // both reach outside the home network, so they start off (PRIVACY.md, decision 0003)
             online_checks: false,
             speed_test: false,
+            // a quiet hour: one test can move gigabytes on a fast line
+            speed_hour: 2,
+            speed_days: 1,
             // only asks GitHub for a public file, and security fixes should reach people (decision 0007)
             update_check: true,
         }

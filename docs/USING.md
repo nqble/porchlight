@@ -19,7 +19,7 @@ Everything you need to live with the app. No network knowledge required.
    [A new device joined](alerts/new-device.md) explains how to find out what it is.
 3. **Give the mysterious ones a name.** Hover over a device and click the pencil. "Upstairs TV" is easier to live with than
    a row of numbers.
-4. **Turn on the extras if you want them.** In Settings, under **Online checks**: the privacy check and the nightly speed
+4. **Turn on the extras if you want them.** In Settings, under **Online checks**: the privacy check and the speed
    test. Both are off because they contact someone outside your home.
 5. **Close the window.** Porchlight keeps watching from the tray and notifies you when something needs a look.
 
@@ -86,7 +86,7 @@ Open them with the gear in the title bar.
 | Listen for nearby Wi-Fi | On | Finds copies of your Wi-Fi. Needs Wi-Fi turned on, even if this PC uses a cable |
 | Notifications | On | Separate switches for new devices, security warnings and devices you follow |
 | Privacy check every 6 hours | Off | Asks a public service which address, provider and DNS the internet sees |
-| Nightly speed test | Off | About 30 seconds, between 2 and 5 AM. On a very fast line one test can use several gigabytes |
+| Speed test | Off | About 30 seconds. Choose the hour (2 AM at first) and every day, every 3 days or once a week. If the PC is asleep then, it tries in the next 3 hours. On a very fast line one test can use several gigabytes |
 | Check for updates once a day | On | Only installs when you click **Update now** |
 
 **Export to a spreadsheet** saves your device list and daily history as CSV files in Downloads.
@@ -116,7 +116,7 @@ PC's Wi-Fi to be turned on.
 
 **Does it slow down my network or PC?**
 A scan sends one tiny question to each address, and takes a few seconds. Between scans, the app waits in about 15 MB of
-memory. The speed test does fill your line, which is why it runs at night.
+memory. The speed test does fill your line, which is why it runs at an hour you choose.
 
 **I use a VPN. Is that a problem?**
 No, but expect an alert or two the first time, because your [provider](alerts/isp-changed.md) and

@@ -13,7 +13,7 @@ import {
 } from '../data/api';
 import { PANEL, Switch } from './details';
 import { Icon } from '../components/icons';
-import { applyTheme, savedTheme, type Dashboard, type Settings, type ThemeChoice } from '../data/lib';
+import { applyTheme, savedTheme, type Dashboard, type Settings, type ThemeChoice, fmtHour } from '../data/lib';
 import { commands } from '../data/bindings';
 
 const inTauri = '__TAURI_INTERNALS__' in window;
@@ -63,24 +63,35 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
         </div>
 
         <div class="flex flex-col gap-6 px-6 py-5">
-          <Group title="Appearance">
-            <Row stack title="Theme">
-              <Segmented
-                value={theme}
-                onChange={pickTheme}
-                options={[
-                  ['system', 'Match Windows'],
-                  ['light', 'Light'],
-                  ['dark', 'Dark'],
-                ]}
+          {/* Ordered by why people open Settings: what reaches them, how the network is watched, the optional
+              checks that go online, then the app itself. A waiting update jumps to the top. */}
+          {data.update && <UpdatesGroup data={data} settings={s} set={set} />}
+          <Group title="Notifications">
+            <Row title="A new device joins">
+              <Switch on={s.notifyNew} onChange={(v) => set({ notifyNew: v })} label="New device notifications" />
+            </Row>
+            <Row title="Security warnings">
+              <Switch
+                on={s.notifySecurity}
+                onChange={(v) => set({ notifySecurity: v })}
+                label="Security warning notifications"
               />
             </Row>
-            <Row title="Start with Windows">
-              <Switch on={autostart} onChange={(v) => auto.mutate(v)} label="Start with Windows" />
+            <Row title="Devices you follow arrive" sub="Set per device with the bell in its details">
+              <Switch
+                on={s.notifyWatched}
+                onChange={(v) => set({ notifyWatched: v })}
+                label="Followed device notifications"
+              />
             </Row>
+            {!s.notifySecurity && (
+              <p class="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+                Security warnings still show in the app, but you won't get a pop-up when they happen.
+              </p>
+            )}
           </Group>
 
-          <Group title="Scanning">
+          <Group title="Watching your network">
             <Row stack title="Look for devices every" sub="More often finds short visits; less often uses less">
               <Segmented
                 value={String(s.scanMinutes)}
@@ -112,31 +123,6 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
             )}
           </Group>
 
-          <Group title="Notifications">
-            <Row title="A new device joins">
-              <Switch on={s.notifyNew} onChange={(v) => set({ notifyNew: v })} label="New device notifications" />
-            </Row>
-            <Row title="Security warnings">
-              <Switch
-                on={s.notifySecurity}
-                onChange={(v) => set({ notifySecurity: v })}
-                label="Security warning notifications"
-              />
-            </Row>
-            <Row title="Devices you follow arrive" sub="Set per device with the bell in its details">
-              <Switch
-                on={s.notifyWatched}
-                onChange={(v) => set({ notifyWatched: v })}
-                label="Followed device notifications"
-              />
-            </Row>
-            {!s.notifySecurity && (
-              <p class="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
-                Security warnings still show in the app, but you won't get a pop-up when they happen.
-              </p>
-            )}
-          </Group>
-
           <Group title="Online checks" note="Checks that leave your home network">
             <Row
               title="Privacy check every 6 hours"
@@ -148,10 +134,56 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
                 label="Privacy check every 6 hours"
               />
             </Row>
-            <Row title="Nightly speed test" sub="About 30 seconds between 2 and 5 AM, with a nearby Speedtest server">
-              <Switch on={s.speedTest} onChange={(v) => set({ speedTest: v })} label="Nightly speed test" />
+            <Row title="Speed test" sub="About 30 seconds, with a nearby Speedtest server">
+              <Switch on={s.speedTest} onChange={(v) => set({ speedTest: v })} label="Speed test" />
+            </Row>
+            {s.speedTest && (
+              <>
+                <Row title="Test at" sub="Pick an hour when nobody is online">
+                  <select
+                    class="h-8 rounded-md border border-gray-200 bg-white px-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+                    aria-label="Speed test time"
+                    value={String(s.speedHour)}
+                    onChange={(e) => set({ speedHour: Number((e.target as HTMLSelectElement).value) })}
+                  >
+                    {Array.from({ length: 24 }, (_, h) => (
+                      <option value={String(h)}>{fmtHour(h)}</option>
+                    ))}
+                  </select>
+                </Row>
+                <Row stack title="How often">
+                  <Segmented
+                    value={String(s.speedDays)}
+                    onChange={(v) => set({ speedDays: Number(v) })}
+                    options={[
+                      ['1', 'Every day'],
+                      ['3', 'Every 3 days'],
+                      ['7', 'Once a week'],
+                    ]}
+                  />
+                </Row>
+              </>
+            )}
+          </Group>
+
+          <Group title="App">
+            <Row stack title="Theme">
+              <Segmented
+                value={theme}
+                onChange={pickTheme}
+                options={[
+                  ['system', 'Match Windows'],
+                  ['light', 'Light'],
+                  ['dark', 'Dark'],
+                ]}
+              />
+            </Row>
+            <Row title="Start with Windows">
+              <Switch on={autostart} onChange={(v) => auto.mutate(v)} label="Start with Windows" />
             </Row>
           </Group>
+
+          {!data.update && <UpdatesGroup data={data} settings={s} set={set} />}
 
           <Group title="Your data" note="Everything stays on this PC">
             <Row title="Export to a spreadsheet" sub="CSV files, saved in Downloads">
@@ -166,8 +198,6 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
             </Row>
             {exp.isError && <p class="text-xs text-rose-600">{String(exp.error)}</p>}
           </Group>
-
-          <UpdatesGroup data={data} settings={s} set={set} />
 
           {dev && (
             <Developer

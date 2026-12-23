@@ -306,7 +306,7 @@ const FIREWALL: &str = "If a firewall blocks Porchlight, allow it and try again.
 
 fn unreachable_text(error: &ureq::Error) -> String {
     if matches!(error, ureq::Error::StatusCode(429)) {
-        return "The speed test server asked to slow down. The next nightly test tries again.".into();
+        return "The speed test server asked to slow down. The next scheduled test tries again.".into();
     }
     format!("Couldn't reach the speed test server ({error}). {FIREWALL}")
 }
