@@ -7,6 +7,10 @@ import { DAY, SECURITY, type Alert, type Dashboard, type Device } from './lib';
  *  in Settings, else a plain stand-in. */
 export const netName = (data: Dashboard) => data.wifi.connectedNetwork ?? data.wifi.homeSsid ?? 'your network';
 
+/** The device at an address. Devices keep their last address, so the one seen most recently is the one there now. */
+export const deviceAt = (data: Dashboard, ip: string): Device | undefined =>
+  data.devices.filter((d) => d.ip === ip).sort((a, b) => (b.lastSeen ?? 0) - (a.lastSeen ?? 0))[0];
+
 /** Security alerts from the last week that nobody has answered yet. */
 export const openAlerts = (data: Dashboard): Alert[] =>
   data.alerts.filter((a) => SECURITY.has(a.kind) && !a.dismissed && a.t > Date.now() - 7 * DAY);

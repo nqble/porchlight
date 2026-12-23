@@ -131,10 +131,16 @@ impl Store {
         })
     }
 
-    /// Recomputes the daily summaries for the last 8 days from the detailed data.
+    /// Recomputes the daily summaries of today and the 6 days before from the detailed data. Not further back: sightings
+    /// go after 7 days, so an older day would be overwritten with what little is left of it.
     pub async fn update_daily(&self, now: i64) -> R<()> {
         use std::collections::BTreeMap;
-        let since = now - 8 * 24 * 60 * MIN_MS;
+        let since = now - WEEK_MS;
+        let today = chrono::DateTime::from_timestamp_millis(now)
+            .unwrap_or_default()
+            .with_timezone(&chrono::Local)
+            .date_naive();
+        let first_whole_day = (today - chrono::Days::new(6)).to_string();
         let mut days: BTreeMap<String, DayStat> = BTreeMap::new();
         let blank = |d: &str| DayStat {
             day: d.to_string(),
@@ -196,7 +202,7 @@ impl Store {
             s.internet_down_min = r.get::<i64>(1).map_err(e)? as u32;
             s.internet_ms = r.get::<Option<f64>>(2).map_err(e)?.map(|v| (v * 10.0).round() / 10.0);
         }
-        for s in days.values() {
+        for s in days.range(first_whole_day..).map(|(_, s)| s) {
             self.conn
                 .execute(
                     "INSERT OR REPLACE INTO daily (day, devices, new_devices, peak, internet_down_min, internet_ms) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",

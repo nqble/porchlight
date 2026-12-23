@@ -3,7 +3,8 @@
 
 use crate::checks::dns;
 use crate::network::{online, probe};
-use crate::notify::notify;
+use crate::notify::{notify, report_change};
+use crate::store::Change;
 use crate::{debug, model, store};
 use crate::{now_ms, AppState};
 use model::{Online, PublicChange, SpeedPoint};
@@ -22,7 +23,25 @@ pub(crate) fn speed_due(hour_now: u32, start_hour: u32, days: u32, since_last_ms
     in_window && since_last_ms > gap && since_try_ms > HOUR
 }
 
-/// Privacy check every 6 hours; speed test on the schedule in Settings. Runs after each scan when due.
+const ONLINE_EVERY_MS: i64 = 6 * 3600 * 1000;
+/// After a failed privacy check (no internet at that moment) the next one comes this soon.
+const ONLINE_RETRY_MS: i64 = 3600 * 1000;
+
+fn online_due(now: i64, counts_from: i64) -> bool {
+    now - counts_from > ONLINE_EVERY_MS
+}
+
+/// The time the wait for the next privacy check counts from, for one that ran at `t`.
+fn online_counts_from(t: i64, worked: bool) -> i64 {
+    if worked {
+        t
+    } else {
+        t - ONLINE_EVERY_MS + ONLINE_RETRY_MS
+    }
+}
+
+/// Privacy check every 6 hours (an hour after a failed one); speed test on the schedule in Settings. Runs after each
+/// scan when due.
 pub(crate) async fn periodic_net(app: &AppHandle) {
     use chrono::Timelike;
     let state = app.state::<AppState>();
@@ -53,7 +72,7 @@ pub(crate) async fn periodic_net(app: &AppHandle) {
         .and_then(|v| v.parse::<i64>().ok())
         .unwrap_or(0);
     // privacy check every 6 hours (two small requests)
-    if s.online_checks && (now - last_online > 6 * 3600 * 1000 || dns_changed_since_check(&state.store).await) {
+    if s.online_checks && (online_due(now, last_online) || dns_changed_since_check(&state.store).await) {
         online_checks(app).await;
     }
     let h = chrono::Local::now().hour();
@@ -110,17 +129,25 @@ pub(crate) async fn online_checks(app: &AppHandle) -> bool {
                 .unwrap_or_default();
             let prev = changes.first().cloned();
             if prev.as_ref().is_none_or(|c| c.ip != p.ip || c.provider != p.provider) {
-                if let Some(prev) = &prev {
+                // the last provider with a name: some answers come without one
+                if let Some(prev) = changes.iter().find(|c| !c.provider.is_empty()) {
                     if prev.provider != p.provider && !p.provider.is_empty() {
                         let body = format!(
                             "Your internet now reaches the world through {} instead of {}. Fine if you turned on a VPN or changed \
                              providers; if not, something may be rerouting your traffic.", p.provider, prev.provider);
-                        if s.add_alert(t, "isp-changed", None, "Your internet provider looks different", &body)
-                            .await
-                            .unwrap_or(false)
-                        {
-                            notify(app, "Your internet provider looks different", &body);
-                        }
+                        let change = Change {
+                            old: &prev.provider,
+                            new: &p.provider,
+                        };
+                        report_change(
+                            app,
+                            t,
+                            "isp-changed",
+                            change,
+                            "Your internet provider looks different",
+                            &body,
+                        )
+                        .await;
                     }
                 }
                 changes.insert(
@@ -175,7 +202,8 @@ pub(crate) async fn online_checks(app: &AppHandle) -> bool {
         ),
     );
     let _ = s.set("online", &serde_json::to_string(&o).unwrap_or_default()).await;
-    let _ = s.set("online-checked", &t.to_string()).await;
+    let counts_from = online_counts_from(t, o.error.is_none());
+    let _ = s.set("online-checked", &counts_from.to_string()).await;
     state.net_busy.store(false, Ordering::SeqCst);
     true
 }
@@ -286,7 +314,7 @@ pub(crate) fn merge_speed(log: Vec<SpeedPoint>) -> Vec<SpeedPoint> {
 
 #[cfg(test)]
 mod tests {
-    use super::speed_due;
+    use super::{online_counts_from, online_due, speed_due};
     const H: i64 = 3600 * 1000;
 
     #[test]
@@ -310,6 +338,14 @@ mod tests {
         assert!(speed_due(2, 2, 3, 71 * H, 2 * H));
         assert!(!speed_due(2, 2, 7, 6 * 24 * H, 2 * H));
         assert!(speed_due(2, 2, 7, 7 * 24 * H - 3 * H, 2 * H));
+    }
+
+    #[test]
+    fn privacy_check_is_retried_an_hour_after_a_failure() {
+        let ok = online_counts_from(100 * H, true);
+        assert!(!online_due(105 * H, ok) && online_due(107 * H, ok));
+        let failed = online_counts_from(100 * H, false);
+        assert!(!online_due(100 * H + H / 2, failed) && online_due(102 * H, failed));
     }
 
     #[test]

@@ -93,7 +93,7 @@ pub async fn run(app: &AppHandle, action: &str) -> Result<String, String> {
         }
         "router-check" => {
             let st = s.status().await?;
-            let dev = s.devices().await?.into_iter().find(|d| d.ip == st.router).ok_or("router not in the device list yet")?;
+            let dev = s.devices().await?.into_iter().filter(|d| d.ip == st.router).max_by(|a, b| a.last_seen.total_cmp(&b.last_seen)).ok_or("router not in the device list yet")?;
             let ports = crate::checks::devices::check_device_ports(app, &dev).await?;
             Ok(format!("router {}: {}", st.router, if ports.is_empty() { "nothing open".into() } else { ports.iter().map(|p| format!("{} {}", p.port, p.service)).collect::<Vec<_>>().join(", ") }))
         }

@@ -3,7 +3,8 @@
 
 use crate::model::DnsServer;
 use crate::network::probe;
-use crate::notify::notify;
+use crate::notify::report_change;
+use crate::store::Change;
 use crate::AppState;
 use tauri::{AppHandle, Manager};
 
@@ -47,55 +48,85 @@ pub(crate) fn compare(set: &[String], answered: &[DnsServer]) -> (Option<String>
     (Some(names.join(" and ")), others)
 }
 
+/// What one scan's DNS servers mean, compared with the saved ones.
+#[derive(Debug, PartialEq)]
+enum Step {
+    /// Nothing changed, or Windows gave no DNS this time.
+    Same,
+    /// The first DNS seen: this is what's normal here.
+    Learn,
+    /// Different for the first time: wait for the next scan, so a VPN connecting briefly doesn't alert.
+    Wait,
+    Changed,
+}
+
+fn step(saved: Option<&str>, pending: Option<&str>, now: &str) -> Step {
+    match saved.unwrap_or_default() {
+        old if now.is_empty() || old == now => Step::Same,
+        "" => Step::Learn,
+        _ if pending == Some(now) => Step::Changed,
+        _ => Step::Wait,
+    }
+}
+
 /// DNS servers and the hosts file: alert when they change (malware changes them to redirect websites).
-/// A DNS change must last two scans in a row, so a VPN connecting briefly doesn't alert.
 pub(crate) async fn dns_check(app: &AppHandle, t: i64, dns: &[String], router: &str) {
+    dns_servers_check(app, t, &dns.join(","), router).await;
+    hosts_check(app, t).await;
+}
+
+async fn dns_servers_check(app: &AppHandle, t: i64, now: &str, router: &str) {
     let state = app.state::<AppState>();
     let s = &state.store;
-    let now = dns.join(",");
-    match s.get("dns").await.ok().flatten() {
-        None => {
-            let _ = s.set("dns", &now).await;
-        }
-        Some(old) if old != now && !dns.is_empty() => {
-            if s.get("dns-pending").await.ok().flatten().as_deref() == Some(now.as_str()) {
-                let names = |v: &str| {
-                    v.split(',')
-                        .filter(|x| !x.is_empty())
-                        .map(|ip| probe::dns_name(ip, router))
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                };
-                let body = format!(
-                    "This PC now looks up websites through {} instead of {}. Fine if you changed it or installed a VPN; \
-                     if not, something may be redirecting your browsing.",
-                    names(&now), names(&old)
-                );
-                if s.add_alert(t, "dns-changed", None, "This PC's DNS settings changed", &body)
-                    .await
-                    .unwrap_or(false)
-                {
-                    notify(app, "This PC's DNS settings changed", &body);
-                }
-                let _ = s.set("dns", &now).await;
-                let _ = s.set("dns-pending", "").await;
-            } else {
-                let _ = s.set("dns-pending", &now).await;
-            }
-        }
-        _ => {
-            let _ = s.set("dns-pending", "").await;
+    // couldn't read the saved ones: compare next time
+    let (Ok(old), Ok(pending)) = (s.get("dns").await, s.get("dns-pending").await) else {
+        return;
+    };
+    let next = step(old.as_deref(), pending.as_deref(), now);
+    if next == Step::Changed {
+        let old = old.unwrap_or_default();
+        let names = |v: &str| {
+            let names: Vec<String> = v.split(',').map(|ip| probe::dns_name(ip, router)).collect();
+            names.join(", ")
+        };
+        let body = format!(
+            "This PC now looks up websites through {} instead of {}. Fine if you changed it or installed a VPN; \
+             if not, something may be redirecting your browsing.",
+            names(now),
+            names(&old)
+        );
+        if !report_change(
+            app,
+            t,
+            "dns-changed",
+            Change { old: &old, new: now },
+            "This PC's DNS settings changed",
+            &body,
+        )
+        .await
+        {
+            return;
         }
     }
+    if matches!(next, Step::Learn | Step::Changed) {
+        let _ = s.set("dns", now).await;
+    }
+    let _ = s.set("dns-pending", if next == Step::Wait { now } else { "" }).await;
+}
+
+async fn hosts_check(app: &AppHandle, t: i64) {
+    let state = app.state::<AppState>();
+    let s = &state.store;
     // couldn't read it this time (locked for a moment): skip, rather than report every line as removed
     let Some(hosts) = probe::hosts_entries().map(|h| h.join("\n")) else {
         return;
     };
-    match s.get("hosts").await.ok().flatten() {
-        None => {
+    match s.get("hosts").await {
+        Err(_) => {} // couldn't read the last one: compare next time
+        Ok(None) => {
             let _ = s.set("hosts", &hosts).await;
         }
-        Some(old) if old != hosts => {
+        Ok(Some(old)) if old != hosts => {
             let added: Vec<&str> = hosts
                 .lines()
                 .filter(|l| !old.lines().any(|o| o == *l))
@@ -110,13 +141,10 @@ pub(crate) async fn dns_check(app: &AppHandle, t: i64, dns: &[String], router: &
                     added.join("; ")
                 )
             };
-            if s.add_alert(t, "hosts-changed", None, "The Windows hosts file changed", &body)
-                .await
-                .unwrap_or(false)
-            {
-                notify(app, "The Windows hosts file changed", &body);
+            let change = Change { old: &old, new: &hosts };
+            if report_change(app, t, "hosts-changed", change, "The Windows hosts file changed", &body).await {
+                let _ = s.set("hosts", &hosts).await;
             }
-            let _ = s.set("hosts", &hosts).await;
         }
         _ => {}
     }
@@ -137,6 +165,27 @@ mod tests {
             })
             .collect();
         compare(&set, &answered)
+    }
+
+    #[test]
+    fn learns_first_then_alerts_after_two_scans() {
+        assert_eq!(step(None, None, "9.9.9.9"), Step::Learn);
+        assert_eq!(step(Some("9.9.9.9"), None, "9.9.9.9"), Step::Same);
+        assert_eq!(step(Some("9.9.9.9"), None, "10.2.0.1"), Step::Wait);
+        assert_eq!(step(Some("9.9.9.9"), Some("10.2.0.1"), "10.2.0.1"), Step::Changed);
+        assert_eq!(step(Some("9.9.9.9"), Some("10.2.0.1"), "10.3.0.1"), Step::Wait);
+    }
+
+    /// Windows sometimes gives no DNS (offline, just woken up). That is neither what's normal here nor a change.
+    #[test]
+    fn no_answer_is_never_the_normal_dns() {
+        assert_eq!(step(None, None, ""), Step::Same);
+        assert_eq!(step(Some("9.9.9.9"), Some(""), ""), Step::Same);
+        assert_eq!(
+            step(Some(""), Some("9.9.9.9"), "9.9.9.9"),
+            Step::Learn,
+            "saved by an older version"
+        );
     }
 
     /// The real check on this PC: `cargo test real_dns_answer -- --ignored --nocapture`.

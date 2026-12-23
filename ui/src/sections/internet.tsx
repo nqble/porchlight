@@ -11,18 +11,8 @@ import {
 import { Help } from '../components/help';
 import { Icon } from '../components/icons';
 import { useTip } from '../components/tip';
-import {
-  ago,
-  fmtDate,
-  fmtDay,
-  fmtTime,
-  label,
-  type Dashboard,
-  type Device,
-  type SpeedPoint,
-  fmtHour,
-} from '../data/lib';
-import { dnsAnswer } from '../data/status';
+import { ago, fmtDate, fmtDay, fmtTime, label, type Dashboard, type SpeedPoint, fmtHour } from '../data/lib';
+import { deviceAt, dnsAnswer } from '../data/status';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 
@@ -190,7 +180,7 @@ function SpeedChart({ pts }: { pts: SpeedPoint[] }) {
   const du = ups.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.up!).toFixed(1)}`).join('');
   return (
     <div ref={ref}>
-      <svg width={W} height={H + top + 20} role="img" aria-label="Download speed at each weekly test">
+      <svg width={W} height={H + top + 20} role="img" aria-label="Download speed at each test">
         {Array.from({ length: Math.round(max / step) + 1 }, (_, i) => i * step).map((v) => (
           <g>
             <line x1={L} x2={W - 10} y1={y(v)} y2={y(v)} class="stroke-gray-100 dark:stroke-neutral-800" />
@@ -365,7 +355,7 @@ export function PrivacyCard({ data }: { data: Dashboard }) {
 
 // ---------- router ----------
 export function RouterCard({ data }: { data: Dashboard }) {
-  const r: Device | undefined = data.devices.find((d) => d.ip === data.status.router);
+  const r = deviceAt(data, data.status.router);
   const check = useCheckPorts();
   const net = useRouterNetworkCheck();
   const busy = check.isPending || net.isPending;
@@ -444,9 +434,8 @@ function RouterPart({ title, when, children }: { title: string; when?: number | 
   );
 }
 
-// devices keep their last address: the one seen most recently is the one there now
 const nameAt = (data: Dashboard, ip: string) => {
-  const d = data.devices.filter((x) => x.ip === ip).sort((a, b) => (b.lastSeen ?? 0) - (a.lastSeen ?? 0))[0];
+  const d = deviceAt(data, ip);
   return d ? label(d) : ip;
 };
 

@@ -35,6 +35,7 @@ Whenever you turned a VPN on or off around that time.
 
 ## How Porchlight decides
 
-This is part of the privacy check, which is off until you turn it on in Settings. Every 6 hours it asks a public test
-service which address and company it sees. Only a different **company** alerts. A new address from the same provider is
+This is part of the privacy check, which is off until you turn it on in Settings. Every 6 hours (an hour
+later if it failed) it asks a public test service which address and company it sees. Only a different **company** alerts,
+and changing back within a day doesn't. A new address from the same provider is
 normal, and is just listed under "Earlier addresses".

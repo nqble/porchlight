@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-#[derive(Serialize, Deserialize, Type, Clone, Debug)]
+#[derive(Serialize, Deserialize, Type, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Device {
     /// Hardware address, upper case with colons. This PC is stored as "THIS-PC".
@@ -187,7 +187,7 @@ pub struct Dashboard {
     pub online: Online,
     pub upnp: Upnp,
     pub dhcp: Dhcp,
-    /// Weekly speed tests, oldest first (up to a year).
+    /// Speed tests, oldest first (up to a year).
     pub speed: Vec<SpeedPoint>,
     /// When the running speed test started (ms), if one is running now.
     pub speed_started: Option<f64>,

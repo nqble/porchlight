@@ -112,7 +112,7 @@ export const MIN = 60_000;
 export const HOUR = 60 * MIN;
 export const DAY = 24 * HOUR;
 /** Longer than this between scans means the PC was off or asleep: no joins or leaves are invented across it.
- *  Follows the scan interval in Settings (same rule as gap_ms in src-tauri/src/store.rs). */
+ *  Follows the scan interval in Settings (same rule as gap_ms in src-tauri/src/store/mod.rs). */
 export const gapFor = (scanMinutes: number) => Math.max(40, Math.floor((scanMinutes * 3) / 2) + 10) * MIN;
 
 /** A size as people read it: 0.4 MB, 3.6 MB, 12 MB. */
@@ -199,10 +199,12 @@ export interface FeedEvent {
 
 export interface Presence {
   scans: { t: number; macs: Set<string> }[];
-  /** mac -> present at scan i (with a 30-minute grace so napping phones don't flicker) */
+  /** mac -> present at scan i (one missed scan is ignored, so napping phones don't flicker) */
   present: Map<string, boolean[]>;
   onlineNow: (mac: string) => boolean;
-  onlineSince: (mac: string) => number | null;
+  /** Since when a device has been on without a break. `joined` is false when nobody saw it arrive: it was already on
+   *  at the first scan, or at the first one after the PC was off. */
+  onlineSince: (mac: string) => { t: number; joined: boolean } | null;
   events: FeedEvent[];
   counts: number[];
   /** Time between scans (Settings), and the longest gap still counted as continuous. */
@@ -247,8 +249,9 @@ export function presence(data: Pick<Dashboard, 'scans' | 'devices' | 'settings'>
     const p = present.get(mac);
     if (!p || !p[n - 1]) return null;
     let i = n - 1;
-    while (i > 0 && p[i - 1] && scans[i].t - scans[i - 1].t < GAP) i--;
-    return scans[i].t;
+    const watched = () => i > 0 && scans[i].t - scans[i - 1].t < GAP;
+    while (watched() && p[i - 1]) i--;
+    return { t: scans[i].t, joined: watched() };
   };
   const firstSeen = new Map(data.devices.map((d) => [d.mac, d.firstSeen ?? 0]));
   const events: FeedEvent[] = [];

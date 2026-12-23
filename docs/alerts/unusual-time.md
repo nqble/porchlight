@@ -28,6 +28,7 @@ When the household's rhythm changed, as in holidays or with a new job. After a f
 
 ## How Porchlight decides
 
-Only between midnight and 6 AM, and only for devices seen on at least 4 earlier days in the past week. It alerts when the
-device wasn't on within an hour of that time on any of those days. It never alerts about this PC. The time shown can be off
+Only between midnight and 6 AM, and only for devices seen on at least 4 earlier days in the past week. Days when this
+PC was off or asleep at that hour don't count, as nobody knows who was on then. It alerts when the device wasn't on within
+an hour of that time on any of the days that count. It never alerts about this PC. The time shown can be off
 by as much as the time between scans.

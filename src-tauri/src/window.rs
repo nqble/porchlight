@@ -2,7 +2,8 @@
 //! looks the app is just a tray icon with no web view in memory. Also remembers the window's place on screen.
 
 use crate::{trace, AppState};
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::Duration;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
@@ -146,12 +147,15 @@ pub(crate) fn open_window(app: &AppHandle) {
     trace("open_window: built");
     restore_place(app, &w);
     let handle = app.clone();
+    let closed = Arc::new(AtomicBool::new(false));
+    let closing = closed.clone();
     w.on_window_event(move |ev| {
         if let tauri::WindowEvent::Focused(true) = ev {
             trace("window focused (shown)");
         }
         if let tauri::WindowEvent::CloseRequested { api, .. } = ev {
             api.prevent_close();
+            closing.store(true, Ordering::Relaxed);
             if let Some(w) = handle.get_webview_window("main") {
                 save_place(&handle, &w);
                 let _ = w.hide();
@@ -175,11 +179,11 @@ pub(crate) fn open_window(app: &AppHandle) {
             });
         }
     });
-    // safety net: show even if the page never says it is ready
+    // safety net: show even if the page never says it is ready (unless it did, and was closed again already)
     let w2 = w.clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(Duration::from_secs(4)).await;
-        if !w2.is_visible().unwrap_or(true) {
+        if !closed.load(Ordering::Relaxed) && !w2.is_visible().unwrap_or(true) {
             let _ = w2.show();
             let _ = w2.set_focus();
         }

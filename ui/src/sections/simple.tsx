@@ -63,14 +63,15 @@ export function SimpleView({
         </div>
         <div>
           <h1 class="font-display text-[28px] leading-tight font-semibold tracking-tight">
-            {n ? thingsText(n) : `All quiet on ${net}`}
+            {n ? thingsText(n) : err ? `Couldn't check ${net}` : `All quiet on ${net}`}
           </h1>
           <p class="mt-1 text-gray-500 dark:text-neutral-400">
-            {n ? (
+            {n && !err ? (
               `Everything else on ${net} looks normal.`
             ) : (
               <>
-                <span class="text-good">●</span> {t ? `Last check ${ago(t)}` : 'Waiting for the first scan'}
+                {!err && <span class="text-good">● </span>}
+                {t ? `${err ? 'Last tried' : 'Last check'} ${ago(t)}` : 'Waiting for the first scan'}
               </>
             )}
           </p>
@@ -89,10 +90,10 @@ export function SimpleView({
             />
           )}
           {openAlerts(data).map((a) => (
-            <AlertItem a={a} onOpen={onOpen} onAdvanced={onAdvanced} />
+            <AlertItem key={a.id} a={a} onOpen={onOpen} onAdvanced={onAdvanced} />
           ))}
           {newDevices(data).map((d) => (
-            <NewDevice d={d} />
+            <NewDevice key={d.mac} d={d} />
           ))}
         </div>
       )}
@@ -221,7 +222,8 @@ function Home({ data, p, onOpen }: { data: Dashboard; p: Presence; onOpen: (mac:
   const status = (d: Device) => {
     if (!p.onlineNow(d.mac)) return `Left ${fmtTime(d.lastSeen ?? 0)}`;
     const since = p.onlineSince(d.mac);
-    return since && now - since < ALWAYS_ON_AFTER ? `Since ${fmtTime(since)}` : 'Always on';
+    if (since && now - since.t >= ALWAYS_ON_AFTER) return 'Always on';
+    return since?.joined ? `Since ${fmtTime(since.t)}` : 'Online';
   };
   return (
     <section class={`${card} mb-[18px] p-[18px]`}>
@@ -237,6 +239,7 @@ function Home({ data, p, onOpen }: { data: Dashboard; p: Presence; onOpen: (mac:
             const away = !p.onlineNow(d.mac);
             return (
               <button
+                key={d.mac}
                 onClick={() => onOpen(d.mac)}
                 class={`flex min-w-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors ${away ? 'border border-dashed border-gray-200 hover:bg-gray-50 dark:border-neutral-800 dark:hover:bg-neutral-800/40' : 'bg-gray-100/70 hover:bg-gray-100 dark:bg-neutral-800/50 dark:hover:bg-neutral-800'}`}
               >

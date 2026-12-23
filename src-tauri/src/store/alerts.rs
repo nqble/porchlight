@@ -6,6 +6,12 @@ use super::{MIN_MS, SECURITY_KINDS, WEEK_MS};
 use crate::model::Alert;
 use libsql::params;
 
+/// What `add_change_alert` reports: the value before and after.
+pub struct Change<'a> {
+    pub old: &'a str,
+    pub new: &'a str,
+}
+
 impl Store {
     /// Saves an alert unless the same kind for the same device was raised in the last 24 hours.
     /// Returns whether it was saved (and so should be notified).
@@ -21,17 +27,7 @@ impl Store {
         if rows.next().await.map_err(e)?.is_some() {
             return Ok(false);
         }
-        self.conn
-            .execute(
-                "INSERT INTO alerts (t, kind, mac, title, body) VALUES (?1, ?2, ?3, ?4, ?5)",
-                params![t, kind, mac, title, body],
-            )
-            .await
-            .map_err(e)?;
-        self.conn
-            .execute("DELETE FROM alerts WHERE t < ?1", params![t - 90 * 24 * 60 * MIN_MS])
-            .await
-            .map_err(e)?;
+        self.insert_alert(t, kind, mac, title, body).await?;
         Ok(true)
     }
 
@@ -73,6 +69,30 @@ impl Store {
         if rows.next().await.map_err(e)?.is_some() {
             return Ok(false);
         }
+        self.insert_alert(t, kind, mac, title, body).await?;
+        Ok(true)
+    }
+
+    /// For something watched (the DNS, the hosts file, the internet provider): reports every change once, however soon
+    /// after another one, except undoing the last reported change within a day (a VPN turned off again).
+    pub async fn add_change_alert(&self, t: i64, kind: &str, change: Change<'_>, title: &str, body: &str) -> R<bool> {
+        let undo_key = format!("{kind}-undo");
+        let undo = self.get(&undo_key).await?.unwrap_or_default();
+        if let Some((reported, before)) = undo.split_once('\n') {
+            let today = reported.parse().is_ok_and(|r: i64| t - r < 24 * 60 * MIN_MS);
+            if today && before == change.new {
+                self.remove(&undo_key).await?;
+                return Ok(false);
+            }
+        }
+        let saved = self.add_alert_distinct(t, kind, None, title, body).await?;
+        if saved {
+            self.set(&undo_key, &format!("{t}\n{}", change.old)).await?;
+        }
+        Ok(saved)
+    }
+
+    async fn insert_alert(&self, t: i64, kind: &str, mac: Option<&str>, title: &str, body: &str) -> R<()> {
         self.conn
             .execute(
                 "INSERT INTO alerts (t, kind, mac, title, body) VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -80,7 +100,11 @@ impl Store {
             )
             .await
             .map_err(e)?;
-        Ok(true)
+        self.conn
+            .execute("DELETE FROM alerts WHERE t < ?1", params![t - 90 * 24 * 60 * MIN_MS])
+            .await
+            .map_err(e)?;
+        Ok(())
     }
 
     /// Dismisses every open alert of one kind.

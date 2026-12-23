@@ -164,7 +164,7 @@ export type Dashboard_Deserialize = {
 	online: Online_Deserialize,
 	upnp: Upnp_Deserialize,
 	dhcp: Dhcp_Deserialize,
-	/**  Weekly speed tests, oldest first (up to a year). */
+	/**  Speed tests, oldest first (up to a year). */
 	speed: SpeedPoint_Deserialize[],
 	/**  When the running speed test started (ms), if one is running now. */
 	speedStarted?: number | null,
@@ -197,7 +197,7 @@ export type Dashboard_Serialize = {
 	online: Online_Serialize,
 	upnp: Upnp_Serialize,
 	dhcp: Dhcp_Serialize,
-	/**  Weekly speed tests, oldest first (up to a year). */
+	/**  Speed tests, oldest first (up to a year). */
 	speed: SpeedPoint_Serialize[],
 	/**  When the running speed test started (ms), if one is running now. */
 	speedStarted: number | null,
