@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-#[derive(Serialize, Deserialize, Type, Clone, Debug)]
+#[derive(Serialize, Deserialize, Type, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Device {
     /// Hardware address, upper case with colons. This PC is stored as "THIS-PC".
