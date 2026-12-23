@@ -1,5 +1,5 @@
 // Entry point of the window: starts the data layer (TanStack Query) and draws the app. URL options for the browser
-// preview (?view=, ?page=, ?theme=, ?settings=1, ?open=N, ?y=N) are explained in docs/DEBUGGING.md.
+// preview (?view=, ?page=, ?theme=, ?settings=1, ?update=1, ?notes=1, ?open=N, ?y=N) are explained in docs/DEBUGGING.md.
 import { render } from 'preact';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App } from './App';

@@ -53,7 +53,7 @@ porchlight/
 │                       proposals/ holds what is not settled yet; images/ are the README's screenshots
 ├── tools/              make-icons.mjs (icons from the drawings), update-makers.mjs (device makers from the IEEE
 │                       registry), check-privacy.mjs (only network/ talks to the network), time-open.ps1 (how fast
-│                       the window opens); for releases: set-version.mjs, changelog-section.mjs,
+│                       the window opens); for releases: set-version.mjs, release-notes.mjs,
 │                       update-manifest.mjs (docs/RELEASING.md)
 ├── src-tauri/          the Rust app
 │   ├── tauri.conf.json   name, identifier, version, window security policy, installer, updater (public key)
@@ -69,7 +69,7 @@ porchlight/
 │       │   ├── devices.rs    names, "I know this one", watching, forgetting, open services, alerts
 │       │   ├── settings.rs   home Wi-Fi, start with Windows, theme, the Settings panel
 │       │   ├── checks.rs     the "Check now" buttons, and opening help pages
-│       │   ├── updates.rs    "Check now" and "Update now" for updates
+│       │   ├── updates.rs    "Check now" and "Update now" for updates, and the release notes
 │       │   ├── export.rs     CSV export to Downloads
 │       │   └── developer.rs  Developer tools
 │       ├── checks/         the background work, one file per kind of check (when to run, what it means)
@@ -84,7 +84,7 @@ porchlight/
 │       │   ├── scan.rs       which network the PC is on, and the ARP sweep (no admin rights)
 │       │   ├── probe.rs      pings, open services, DNS servers, hosts file, Wi-Fi radio scan
 │       │   ├── upnp.rs       asks the router which ports devices opened (UPnP)
-│       │   ├── links.rs      opens the repository or an alert's help page in the web browser
+│       │   ├── links.rs      opens the repository, a release or an alert's help page in the web browser
 │       │   ├── dhcp.rs       one standard address request, to see who answers
 │       │   ├── online.rs     the privacy check: public address, provider, and who answers DNS lookups
 │       │   ├── speedtest.rs  the speed test against a nearby Speedtest server
@@ -95,6 +95,7 @@ porchlight/
 │       │   ├── devices.rs    the device list
 │       │   ├── alerts.rs     alerts and their de-duplication
 │       │   └── history.rs    minute-by-minute response, outages, the daily summary
+│       ├── release_notes.rs  reads CHANGELOG.md's entries, and shows a version's notes once after an update
 │       ├── notify.rs       Windows notifications
 │       ├── tray.rs         the tray icon and its menu
 │       ├── window.rs       the dashboard window (created on open, destroyed on close)
@@ -106,7 +107,7 @@ porchlight/
         ├── main.tsx  App.tsx  style.css (design tokens: brand, status and chart colors)
         ├── sections/       one file per part of the window: simple (the Simple view), advanced (the Advanced view's
         │                   sidebar and pages), alerts, activity, devices, details (the device panel), internet,
-        │                   health, wifi, settings, developer
+        │                   health, wifi, settings, release-notes, developer
         ├── components/     shared pieces: titlebar (the window's own title bar), help (the "?" next to alerts), ui
         │                   (cards, banners, tiles), charts, icons, logo, tip (tooltip)
         └── data/           api.ts (queries over the commands), bindings.ts (generated), lib.ts (types, formatting,

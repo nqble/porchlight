@@ -20,6 +20,7 @@
   | `?open=N` | Opens the Nth device's panel (on the Devices page) |
   | `?y=N` | Scrolls N pixels down, for screenshots |
   | `?update=1` | Shows a newer version waiting |
+  | `?notes=1` | Opens the release notes, as after an update |
 
 - **The README's screenshots** (`docs/images/`) come from this preview with the made-up home, in light and dark, at 1.5x
   scale. Take them again when the window changes noticeably, never from a real network.

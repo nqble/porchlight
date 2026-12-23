@@ -115,6 +115,12 @@ export const DAY = 24 * HOUR;
  *  Follows the scan interval in Settings (same rule as gap_ms in src-tauri/src/store.rs). */
 export const gapFor = (scanMinutes: number) => Math.max(40, Math.floor((scanMinutes * 3) / 2) + 10) * MIN;
 
+/** A size as people read it: 0.4 MB, 3.6 MB, 12 MB. */
+export const fmtMb = (bytes: number) => {
+  const mb = bytes / 1_000_000;
+  return `${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB`;
+};
+
 // ---------- time ----------
 export const fmtTime = (t: number) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 export const fmtHour = (h: number) => (h === 0 ? '12 AM' : h === 12 ? 'Noon' : `${h % 12} ${h < 12 ? 'AM' : 'PM'}`);

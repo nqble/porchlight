@@ -69,6 +69,16 @@ export const useExport = () => useAction<void>(() => commands.exportData());
 export const useCheckUpdate = () => useAction<void>(() => commands.checkForUpdate());
 /** "Update now": downloads, checks and installs, then the app restarts into the new version. */
 export const useInstallUpdate = () => useAction<void>(() => commands.installUpdate());
+/** This version's release notes, or null when it has none. They are built into the app, so they never change. */
+export const useReleaseNotes = () =>
+  useQuery({
+    queryKey: ['release-notes'],
+    queryFn: () =>
+      import.meta.env.DEV && !('__TAURI_INTERNALS__' in window)
+        ? import('./dev-mock').then((m) => m.SAMPLE_NOTES)
+        : commands.releaseNotes(),
+    staleTime: Infinity,
+  });
 /** While an update downloads: [bytes done, total bytes or null]. */
 export function useUpdateProgress(): [number, number | null] | null {
   const [progress, setProgress] = useState<[number, number | null] | null>(null);

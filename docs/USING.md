@@ -87,7 +87,7 @@ Open them with the gear in the title bar.
 | Notifications | On | Separate switches for new devices, security warnings and devices you follow |
 | Privacy check every 6 hours | Off | Asks a public service which address, provider and DNS the internet sees |
 | Speed test | Off | About 30 seconds. Choose the hour (2 AM at first) and every day, every 3 days or once a week. If the PC is asleep then, it tries in the next 3 hours. On a very fast line one test can use several gigabytes |
-| Check for updates once a day | On | Only installs when you click **Update now** |
+| Check for updates once a day | On | Only installs when you click **Update now**. Porchlight then opens again with the release notes; **Read notes** shows them any time |
 
 **Export to a spreadsheet** saves your device list and daily history as CSV files in Downloads.
 

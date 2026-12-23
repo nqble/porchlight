@@ -5,12 +5,14 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useDashboard } from './data/api';
+import { commands } from './data/bindings';
 import { presence, type Dashboard } from './data/lib';
 import { TipProvider } from './components/tip';
 import { inTauri } from './components/ui';
 import { TitleBar, type View } from './components/titlebar';
 import { SettingsPanel } from './sections/settings';
 import { DeviceDetails } from './sections/details';
+import { ReleaseNotesDialog } from './sections/release-notes';
 import { SimpleView } from './sections/simple';
 import { AdvancedView, PAGES, type Page } from './sections/advanced';
 
@@ -56,6 +58,11 @@ function Dash({ data }: { data: Dashboard }) {
   const [page, setPageState] = useState<Page>(() => PAGES.find((x) => x === urlOr('page')) ?? 'overview');
   const [openMac, setOpenMac] = useState<string | null>(null);
   const [settings, setSettings] = useState(new URLSearchParams(location.search).has('settings'));
+  // after an update the window opens with what's new, once
+  const [notes, setNotes] = useState(data.notesDue);
+  useEffect(() => {
+    if (data.notesDue && inTauri) void commands.releaseNotesSeen();
+  }, []);
   const body = useRef<HTMLDivElement>(null);
 
   const setView = (v: View) => {
@@ -88,7 +95,8 @@ function Dash({ data }: { data: Dashboard }) {
         )}
       </div>
       {opened && <DeviceDetails d={opened} p={p} now={now} onClose={() => setOpenMac(null)} />}
-      {settings && <SettingsPanel data={data} onClose={() => setSettings(false)} />}
+      {settings && <SettingsPanel data={data} onClose={() => setSettings(false)} onNotes={() => setNotes(true)} />}
+      {notes && <ReleaseNotesDialog version={data.version} onClose={() => setNotes(false)} />}
     </div>
   );
 }

@@ -49,7 +49,7 @@ jobs:
             echo "::error::You typed '${{ inputs.version }}' but the app's version is '$VERSION'. Nothing was released."; exit 1; fi
           if gh release view "v$VERSION" > /dev/null 2>&1; then
             echo "::error::Release v$VERSION already exists. Nothing was released."; exit 1; fi
-          node tools/changelog-section.mjs "$VERSION" > notes.md
+          node tools/release-notes.mjs "$VERSION" > notes.md
 
       - name: Tests and privacy check (they also check the version is the same everywhere)
         run: npm test

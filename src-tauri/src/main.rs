@@ -18,6 +18,7 @@ mod debug;
 mod model;
 mod network;
 mod notify;
+mod release_notes;
 mod store;
 mod tray;
 mod window;
@@ -60,6 +61,8 @@ struct AppState {
     update: std::sync::Mutex<Option<model::UpdateInfo>>,
     /// An update is downloading or installing (so two don't overlap).
     updating: AtomicBool,
+    /// Just updated: the window opens with the release notes (release_notes.rs).
+    notes_due: AtomicBool,
 }
 
 /// Hands memory the app no longer uses back to Windows (after the window closes and after each scan),
@@ -118,13 +121,16 @@ fn main() {
             let vendor_file = app
                 .path()
                 .resolve("resources/mac-prefixes.txt", BaseDirectory::Resource)?;
-            let store = tauri::async_runtime::block_on(async {
+            let (store, notes_due) = tauri::async_runtime::block_on(async {
                 let s = store::Store::open(&dir.join("porchlight.db")).await?;
-                if s.get("autostart-set").await?.is_none() {
+                let used_before = s.get("autostart-set").await?.is_some();
+                let version = handle.package_info().version.to_string();
+                let notes_due = release_notes::due(&s, &version, used_before).await;
+                if !used_before {
                     let _ = handle.autolaunch().enable();
                     s.set("autostart-set", "1").await?;
                 }
-                Ok::<_, String>(s)
+                Ok::<_, String>((s, notes_due))
             })?;
             let theme = tauri::async_runtime::block_on(store.get("theme"))
                 .ok()
@@ -149,6 +155,7 @@ fn main() {
                 started: now_ms(),
                 update: Default::default(),
                 updating: AtomicBool::new(false),
+                notes_due: AtomicBool::new(notes_due),
             });
             build_tray(&handle)?;
             debug::log(
@@ -171,7 +178,8 @@ fn main() {
                     tokio::time::sleep(HEALTH_EVERY).await;
                 }
             });
-            if !background {
+            // an update restarts the app the way it was started, often in the background: show it anyway, with what's new
+            if !background || notes_due {
                 open_window(&handle);
             }
             // background scans: one now, then every 15 minutes

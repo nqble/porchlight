@@ -13,12 +13,22 @@ import {
 } from '../data/api';
 import { PANEL, Switch } from './details';
 import { Icon } from '../components/icons';
-import { applyTheme, savedTheme, type Dashboard, type Settings, type ThemeChoice, fmtHour } from '../data/lib';
+import { applyTheme, savedTheme, type Dashboard, type Settings, type ThemeChoice, fmtHour, fmtMb } from '../data/lib';
+import { NotesText } from './release-notes';
 import { commands } from '../data/bindings';
 
 const inTauri = '__TAURI_INTERNALS__' in window;
 
-export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () => void }) {
+export function SettingsPanel({
+  data,
+  onClose,
+  onNotes,
+}: {
+  data: Dashboard;
+  onClose: () => void;
+  /** Opens this version's release notes. */
+  onNotes: () => void;
+}) {
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
@@ -65,7 +75,7 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
         <div class="flex flex-col gap-6 px-6 py-5">
           {/* Ordered by why people open Settings: what reaches them, how the network is watched, the optional
               checks that go online, then the app itself. A waiting update jumps to the top. */}
-          {data.update && <UpdatesGroup data={data} settings={s} set={set} />}
+          {data.update && <UpdatesGroup data={data} settings={s} set={set} onNotes={onNotes} />}
           <Group title="Notifications">
             <Row title="A new device joins">
               <Switch on={s.notifyNew} onChange={(v) => set({ notifyNew: v })} label="New device notifications" />
@@ -183,7 +193,7 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
             </Row>
           </Group>
 
-          {!data.update && <UpdatesGroup data={data} settings={s} set={set} />}
+          {!data.update && <UpdatesGroup data={data} settings={s} set={set} onNotes={onNotes} />}
 
           <Group title="Your data" note="Everything stays on this PC">
             <Row title="Export to a spreadsheet" sub="CSV files, saved in Downloads">
@@ -228,21 +238,30 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
   );
 }
 
+/** "Downloading… 1.2 MB / 3.6 MB", then "Installing…" for the moment before the app restarts. */
+function downloadText(progress: [number, number | null] | null): string {
+  if (!progress) return 'Downloading…';
+  const [done, total] = progress;
+  if (total && done >= total) return 'Installing…';
+  return `Downloading… ${fmtMb(done)}${total ? ` / ${fmtMb(total)}` : ''}`;
+}
+
 /** Updates: the daily check, "Check now", and "Update now" with its download progress (checks/updates.rs). */
 function UpdatesGroup({
   data,
   settings,
   set,
+  onNotes,
 }: {
   data: Dashboard;
   settings: Settings;
   set: (patch: Partial<Settings>) => void;
+  onNotes: () => void;
 }) {
   const check = useCheckUpdate();
   const install = useInstallUpdate();
   const progress = useUpdateProgress();
   const update = data.update;
-  const percent = progress && progress[1] ? Math.round((progress[0] / progress[1]) * 100) : null;
   const failed = install.isError ? install.error : check.isError ? check.error : null;
   return (
     <Group title="Updates">
@@ -258,7 +277,7 @@ function UpdatesGroup({
           title={`Version ${update.version} is ready`}
           sub={
             install.isPending
-              ? `Downloading${percent === null ? '' : ` ${percent}%`}… Porchlight restarts by itself when it's done`
+              ? downloadText(progress)
               : 'Takes a few seconds; Porchlight restarts by itself. Your devices and history stay'
           }
         >
@@ -278,13 +297,18 @@ function UpdatesGroup({
           </button>
         </Row>
       )}
-      {update?.notes && (
-        <div class="px-4 py-3">
-          <p class="text-xs font-medium">What's new</p>
-          <p class="selectable mt-1 max-h-40 overflow-auto text-xs whitespace-pre-wrap text-gray-600 dark:text-neutral-300">
-            {update.notes}
-          </p>
-        </div>
+      {update ? (
+        update.notes.sections.length > 0 && (
+          <div class="max-h-60 overflow-auto px-4 py-3 text-xs">
+            <NotesText notes={update.notes} />
+          </div>
+        )
+      ) : (
+        <Row title={`What's new in ${data.version}`}>
+          <button class={BUTTON} onClick={onNotes}>
+            Read notes
+          </button>
+        </Row>
       )}
       {failed && <p class="px-4 py-3 text-xs text-rose-600 dark:text-rose-400">{String(failed)}</p>}
     </Group>

@@ -24,4 +24,4 @@ const jsonVersion = (text) => text.replace(/("version":\s*")[^"]+(")/, `$1${vers
 edit('package.json', jsonVersion);
 edit('src-tauri/tauri.conf.json', jsonVersion);
 edit('src-tauri/Cargo.toml', (text) => text.replace(/^(version = ")[^"]+(")/m, `$1${version}$2`));
-console.log(`Version set to ${version}. Add a "## ${version}" section to CHANGELOG.md, then commit.`);
+console.log(`Version set to ${version}. Add a "## v${version} — a short title" entry to CHANGELOG.md, then commit.`);
