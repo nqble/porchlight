@@ -503,8 +503,15 @@ export type Settings_Deserialize = {
 	notifyWatched?: boolean,
 	/**  Every 6 hours: who answers your DNS lookups, and your public address and provider (asks am.i.mullvad.net). */
 	onlineChecks?: boolean,
-	/**  Nightly between 2 and 5 AM: the built-in speed test (download, upload, ping; network/speedtest.rs). */
+	/**  The built-in speed test (download, upload, ping; network/speedtest.rs), on the schedule below. */
 	speedTest?: boolean,
+	/**
+	 *  The hour the speed test starts, 0-23 (local time). If the PC is asleep or offline then, it tries in the next
+	 *  few hours (checks/internet.rs).
+	 */
+	speedHour?: number,
+	/**  Days between speed tests: 1, 3 or 7. */
+	speedDays?: number,
 	/**  Once a day: ask GitHub whether a newer Porchlight is out (checks/updates.rs). Installing always waits for a click. */
 	updateCheck?: boolean,
 };
@@ -520,8 +527,15 @@ export type Settings_Serialize = {
 	notifyWatched: boolean,
 	/**  Every 6 hours: who answers your DNS lookups, and your public address and provider (asks am.i.mullvad.net). */
 	onlineChecks: boolean,
-	/**  Nightly between 2 and 5 AM: the built-in speed test (download, upload, ping; network/speedtest.rs). */
+	/**  The built-in speed test (download, upload, ping; network/speedtest.rs), on the schedule below. */
 	speedTest: boolean,
+	/**
+	 *  The hour the speed test starts, 0-23 (local time). If the PC is asleep or offline then, it tries in the next
+	 *  few hours (checks/internet.rs).
+	 */
+	speedHour: number,
+	/**  Days between speed tests: 1, 3 or 7. */
+	speedDays: number,
 	/**  Once a day: ask GitHub whether a newer Porchlight is out (checks/updates.rs). Installing always waits for a click. */
 	updateCheck: boolean,
 };

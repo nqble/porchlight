@@ -11,7 +11,17 @@ import {
 import { Help } from '../components/help';
 import { Icon } from '../components/icons';
 import { useTip } from '../components/tip';
-import { ago, fmtDate, fmtDay, fmtTime, label, type Dashboard, type Device, type SpeedPoint } from '../data/lib';
+import {
+  ago,
+  fmtDate,
+  fmtDay,
+  fmtTime,
+  label,
+  type Dashboard,
+  type Device,
+  type SpeedPoint,
+  fmtHour,
+} from '../data/lib';
 import { dnsAnswer } from '../data/status';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
@@ -51,7 +61,7 @@ export function SpeedCard({ data }: { data: Dashboard }) {
   const test = useSpeedTest();
   const error = useSpeedError();
   // The app says when the running test started, so the countdown carries on across tabs, after reopening
-  // the window, and for the nightly test. (Pending covers the moment before the app reports it.)
+  // the window, and for the scheduled test. (Pending covers the moment before the app reports it.)
   const started = data.speedStarted ?? (test.isPending ? test.submittedAt : null);
   const running = started != null;
   const [now, setNow] = useState(Date.now());
@@ -139,8 +149,8 @@ export function SpeedCard({ data }: { data: Dashboard }) {
         ) : (
           <p class="text-sm text-gray-500 dark:text-neutral-400">
             {data.settings.speedTest
-              ? 'First test tonight, or press Test now.'
-              : 'The nightly speed test is off (Settings).'}
+              ? `First test at ${fmtHour(data.settings.speedHour)}, or press Test now.`
+              : 'The speed test is off (Settings).'}
           </p>
         )}
         {error && !running && <p class="mt-2 text-xs text-rose-600">The test didn't finish: {error}</p>}

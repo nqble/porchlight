@@ -20,8 +20,8 @@ The first public version (not released yet).
   servers and the hosts file.
 - Router and internet response every minute, with an outage list and a daily history.
 - Optional checks that reach the internet, both off at first: a privacy check (public address, provider and which DNS
-  servers answer, whichever DNS service you use) and a built-in nightly speed test (against a nearby Speedtest server,
-  the ones speedtest.net uses; nothing to install).
+  servers answer, whichever DNS service you use) and a built-in speed test (against a nearby Speedtest server,
+  the ones speedtest.net uses; nothing to install) at the hour you choose, every day, every 3 days or once a week.
 - CSV export, light and dark themes, and Developer tools with simulated alerts.
 - Updates inside the app: a daily check (can be turned off), "Update ready" in the window and one notification,
   and "Update now" in Settings, which installs a signed update and restarts.

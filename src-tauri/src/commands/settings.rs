@@ -50,6 +50,12 @@ pub async fn set_settings(app: AppHandle, state: State<'_, AppState>, settings: 
     if ![5, 15, 30, 60].contains(&s.scan_minutes) {
         s.scan_minutes = 15;
     }
+    if s.speed_hour > 23 {
+        s.speed_hour = 2;
+    }
+    if ![1, 3, 7].contains(&s.speed_days) {
+        s.speed_days = 1;
+    }
     state
         .store
         .set("settings", &serde_json::to_string(&s).map_err(|e| e.to_string())?)

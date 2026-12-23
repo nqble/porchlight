@@ -10,7 +10,19 @@ use model::{Online, PublicChange, SpeedPoint};
 use std::sync::atomic::Ordering;
 use tauri::{AppHandle, Emitter, Manager};
 
-/// Privacy check every 6 hours, speed test once a night. Runs after each scan when due.
+/// Hours after the chosen start hour in which a missed speed test is still run (the PC asleep or offline then).
+const SPEED_WINDOW_HOURS: u32 = 3;
+
+/// Whether the speed test is due: within the window that starts at `start_hour`, `days` since the last test (less the
+/// window, so the test doesn't drift later each time), and not tried in the last hour (a failure is retried hourly).
+pub(crate) fn speed_due(hour_now: u32, start_hour: u32, days: u32, since_last_ms: i64, since_try_ms: i64) -> bool {
+    const HOUR: i64 = 3600 * 1000;
+    let in_window = (hour_now + 24 - start_hour) % 24 <= SPEED_WINDOW_HOURS;
+    let gap = (i64::from(days.max(1)) * 24 - i64::from(SPEED_WINDOW_HOURS) - 1) * HOUR;
+    in_window && since_last_ms > gap && since_try_ms > HOUR
+}
+
+/// Privacy check every 6 hours; speed test on the schedule in Settings. Runs after each scan when due.
 pub(crate) async fn periodic_net(app: &AppHandle) {
     use chrono::Timelike;
     let state = app.state::<AppState>();
@@ -40,14 +52,12 @@ pub(crate) async fn periodic_net(app: &AppHandle) {
         .flatten()
         .and_then(|v| v.parse::<i64>().ok())
         .unwrap_or(0);
-    // privacy check every 6 hours (two small requests); speed test once a night, 2-5 AM (the data it uses grows
-    // with the line's speed, and nobody is using the line then)
+    // privacy check every 6 hours (two small requests)
     if s.online_checks && (now - last_online > 6 * 3600 * 1000 || dns_changed_since_check(&state.store).await) {
         online_checks(app).await;
     }
     let h = chrono::Local::now().hour();
-    // a failed test (no internet for a moment) is tried again an hour later, still within the night
-    if s.speed_test && (2..=5).contains(&h) && now - last_speed > 20 * 3600 * 1000 && now - last_try > 3600 * 1000 {
+    if s.speed_test && speed_due(h, s.speed_hour, s.speed_days, now - last_speed, now - last_try) {
         let _ = speed_test(app).await;
     }
 }
@@ -272,4 +282,39 @@ pub(crate) fn merge_speed(log: Vec<SpeedPoint>) -> Vec<SpeedPoint> {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::speed_due;
+    const H: i64 = 3600 * 1000;
+
+    #[test]
+    fn runs_in_the_chosen_window() {
+        assert!(speed_due(2, 2, 1, 30 * H, 2 * H));
+        assert!(speed_due(5, 2, 1, 30 * H, 2 * H), "the PC woke up late");
+        assert!(!speed_due(6, 2, 1, 30 * H, 2 * H), "past the window");
+        assert!(!speed_due(1, 2, 1, 30 * H, 2 * H));
+        assert!(speed_due(1, 23, 1, 30 * H, 2 * H), "a window across midnight");
+        assert!(!speed_due(3, 23, 1, 30 * H, 2 * H));
+    }
+
+    #[test]
+    fn waits_the_chosen_days() {
+        assert!(!speed_due(2, 2, 1, 10 * H, 2 * H), "already tested today");
+        assert!(
+            speed_due(2, 2, 1, 21 * H, 2 * H),
+            "yesterday's test ran late in its window"
+        );
+        assert!(!speed_due(2, 2, 3, 48 * H, 2 * H));
+        assert!(speed_due(2, 2, 3, 71 * H, 2 * H));
+        assert!(!speed_due(2, 2, 7, 6 * 24 * H, 2 * H));
+        assert!(speed_due(2, 2, 7, 7 * 24 * H - 3 * H, 2 * H));
+    }
+
+    #[test]
+    fn retries_a_failure_an_hour_later() {
+        assert!(!speed_due(3, 2, 1, 30 * H, H / 2));
+        assert!(speed_due(3, 2, 1, 30 * H, H + 1));
+    }
 }

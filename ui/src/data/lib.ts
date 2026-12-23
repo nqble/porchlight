@@ -90,6 +90,8 @@ export interface Settings {
   notifyWatched: boolean;
   onlineChecks: boolean;
   speedTest: boolean;
+  speedHour: number;
+  speedDays: number;
   updateCheck: boolean;
 }
 export type Dashboard = Omit<

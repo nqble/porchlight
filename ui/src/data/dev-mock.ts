@@ -210,6 +210,8 @@ export async function mockDashboard(): Promise<Dashboard> {
       notifyWatched: true,
       onlineChecks: true,
       speedTest: true,
+      speedHour: 2,
+      speedDays: 1,
       updateCheck: true,
     },
     version: '1.0.0',

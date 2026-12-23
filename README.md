@@ -53,7 +53,7 @@ Porchlight is for everyone else:
 | **Your internet line** | [Outages](docs/alerts/outage.md) and response times, checked every minute |
 
 Two more checks need the internet, so they are **off until you turn them on**: a privacy check (your public address,
-your provider and who really answers your DNS lookups) and a nightly speed test.
+your provider and who really answers your DNS lookups) and a speed test at a time and as often as you choose.
 
 ## Two views
 

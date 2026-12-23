@@ -13,7 +13,7 @@ import {
 } from '../data/api';
 import { PANEL, Switch } from './details';
 import { Icon } from '../components/icons';
-import { applyTheme, savedTheme, type Dashboard, type Settings, type ThemeChoice } from '../data/lib';
+import { applyTheme, savedTheme, type Dashboard, type Settings, type ThemeChoice, fmtHour } from '../data/lib';
 import { commands } from '../data/bindings';
 
 const inTauri = '__TAURI_INTERNALS__' in window;
@@ -148,9 +148,36 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
                 label="Privacy check every 6 hours"
               />
             </Row>
-            <Row title="Nightly speed test" sub="About 30 seconds between 2 and 5 AM, with a nearby Speedtest server">
-              <Switch on={s.speedTest} onChange={(v) => set({ speedTest: v })} label="Nightly speed test" />
+            <Row title="Speed test" sub="About 30 seconds, with a nearby Speedtest server">
+              <Switch on={s.speedTest} onChange={(v) => set({ speedTest: v })} label="Speed test" />
             </Row>
+            {s.speedTest && (
+              <>
+                <Row title="Test at" sub="Pick an hour when nobody is online">
+                  <select
+                    class="h-8 rounded-md border border-gray-200 bg-white px-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+                    aria-label="Speed test time"
+                    value={String(s.speedHour)}
+                    onChange={(e) => set({ speedHour: Number((e.target as HTMLSelectElement).value) })}
+                  >
+                    {Array.from({ length: 24 }, (_, h) => (
+                      <option value={String(h)}>{fmtHour(h)}</option>
+                    ))}
+                  </select>
+                </Row>
+                <Row stack title="How often">
+                  <Segmented
+                    value={String(s.speedDays)}
+                    onChange={(v) => set({ speedDays: Number(v) })}
+                    options={[
+                      ['1', 'Every day'],
+                      ['3', 'Every 3 days'],
+                      ['7', 'Once a week'],
+                    ]}
+                  />
+                </Row>
+              </>
+            )}
           </Group>
 
           <Group title="Your data" note="Everything stays on this PC">
