@@ -121,7 +121,7 @@ fn main() {
             let vendor_file = app
                 .path()
                 .resolve("resources/mac-prefixes.txt", BaseDirectory::Resource)?;
-            let (store, notes_due) = tauri::async_runtime::block_on(async {
+            let (store, notes_due, update) = tauri::async_runtime::block_on(async {
                 let s = store::Store::open(&dir.join("porchlight.db")).await?;
                 let used_before = s.get("autostart-set").await?.is_some();
                 let version = handle.package_info().version.to_string();
@@ -130,7 +130,8 @@ fn main() {
                     let _ = handle.autolaunch().enable();
                     s.set("autostart-set", "1").await?;
                 }
-                Ok::<_, String>((s, notes_due))
+                let update = checks::updates::recall(&s, &version).await;
+                Ok::<_, String>((s, notes_due, update))
             })?;
             let theme = tauri::async_runtime::block_on(store.get("theme"))
                 .ok()
@@ -153,7 +154,7 @@ fn main() {
                 settings: std::sync::Mutex::new(settings),
                 net_busy: AtomicBool::new(false),
                 started: now_ms(),
-                update: Default::default(),
+                update: std::sync::Mutex::new(update),
                 updating: AtomicBool::new(false),
                 notes_due: AtomicBool::new(notes_due),
             });

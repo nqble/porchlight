@@ -3,6 +3,7 @@
 //! release gets there is docs/RELEASING.md.
 
 use crate::model::UpdateInfo;
+use crate::store::Store;
 use crate::{debug, notify, now_ms, release_notes, AppState};
 use std::sync::atomic::Ordering;
 use tauri::{AppHandle, Emitter, Manager};
@@ -55,11 +56,31 @@ pub(crate) async fn check_now(app: &AppHandle) -> Result<Option<UpdateInfo>, Str
         },
     );
     *state.update.lock().unwrap() = info.clone();
+    remember(&state.store, &app.package_info().version.to_string(), info.as_ref()).await;
     if let Some(i) = &info {
         tell_once(app, i).await;
     }
     let _ = app.emit("dashboard-updated", ());
     Ok(info)
+}
+
+/// Where the update that was found is kept, so "Update ready" is still there after a restart (the next check may be a day
+/// away).
+const FOUND_KEY: &str = "update-found";
+
+/// Saves what the last check found, with the version it was found from.
+async fn remember(store: &Store, running: &str, found: Option<&UpdateInfo>) {
+    let _ = match found.and_then(|info| serde_json::to_string(&(running, info)).ok()) {
+        Some(json) => store.set(FOUND_KEY, &json).await,
+        None => store.remove(FOUND_KEY).await,
+    };
+}
+
+/// The update found before the app was last closed; None once a different version runs (it was installed).
+pub(crate) async fn recall(store: &Store, running: &str) -> Option<UpdateInfo> {
+    let json = store.get(FOUND_KEY).await.ok()??;
+    let (found_from, info): (String, UpdateInfo) = serde_json::from_str(&json).ok()?;
+    (found_from == running).then_some(info)
 }
 
 /// One notification per version, so a daily check doesn't repeat it.
@@ -122,7 +143,27 @@ fn friendly_error(error: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::friendly_error;
+    use super::{friendly_error, recall, remember, UpdateInfo};
+    use crate::store::Store;
+
+    #[test]
+    fn a_found_update_survives_a_restart() {
+        tauri::async_runtime::block_on(async {
+            let file = std::env::temp_dir().join(format!("porchlight-update-{}.db", std::process::id()));
+            let _ = std::fs::remove_file(&file);
+            let store = Store::open(&file).await.unwrap();
+            assert!(recall(&store, "1.0.0").await.is_none());
+            let info = UpdateInfo {
+                version: "1.1.0".into(),
+                notes: Default::default(),
+            };
+            remember(&store, "1.0.0", Some(&info)).await;
+            assert_eq!(recall(&store, "1.0.0").await.unwrap().version, "1.1.0");
+            assert!(recall(&store, "1.1.0").await.is_none(), "installed since");
+            remember(&store, "1.0.0", None).await;
+            assert!(recall(&store, "1.0.0").await.is_none(), "withdrawn");
+        });
+    }
 
     #[test]
     fn errors_are_said_plainly() {
