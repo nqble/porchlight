@@ -63,24 +63,35 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
         </div>
 
         <div class="flex flex-col gap-6 px-6 py-5">
-          <Group title="Appearance">
-            <Row stack title="Theme">
-              <Segmented
-                value={theme}
-                onChange={pickTheme}
-                options={[
-                  ['system', 'Match Windows'],
-                  ['light', 'Light'],
-                  ['dark', 'Dark'],
-                ]}
+          {/* Ordered by why people open Settings: what reaches them, how the network is watched, the optional
+              checks that go online, then the app itself. A waiting update jumps to the top. */}
+          {data.update && <UpdatesGroup data={data} settings={s} set={set} />}
+          <Group title="Notifications">
+            <Row title="A new device joins">
+              <Switch on={s.notifyNew} onChange={(v) => set({ notifyNew: v })} label="New device notifications" />
+            </Row>
+            <Row title="Security warnings">
+              <Switch
+                on={s.notifySecurity}
+                onChange={(v) => set({ notifySecurity: v })}
+                label="Security warning notifications"
               />
             </Row>
-            <Row title="Start with Windows">
-              <Switch on={autostart} onChange={(v) => auto.mutate(v)} label="Start with Windows" />
+            <Row title="Devices you follow arrive" sub="Set per device with the bell in its details">
+              <Switch
+                on={s.notifyWatched}
+                onChange={(v) => set({ notifyWatched: v })}
+                label="Followed device notifications"
+              />
             </Row>
+            {!s.notifySecurity && (
+              <p class="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+                Security warnings still show in the app, but you won't get a pop-up when they happen.
+              </p>
+            )}
           </Group>
 
-          <Group title="Scanning">
+          <Group title="Watching your network">
             <Row stack title="Look for devices every" sub="More often finds short visits; less often uses less">
               <Segmented
                 value={String(s.scanMinutes)}
@@ -109,31 +120,6 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
                   ))}
                 </select>
               </Row>
-            )}
-          </Group>
-
-          <Group title="Notifications">
-            <Row title="A new device joins">
-              <Switch on={s.notifyNew} onChange={(v) => set({ notifyNew: v })} label="New device notifications" />
-            </Row>
-            <Row title="Security warnings">
-              <Switch
-                on={s.notifySecurity}
-                onChange={(v) => set({ notifySecurity: v })}
-                label="Security warning notifications"
-              />
-            </Row>
-            <Row title="Devices you follow arrive" sub="Set per device with the bell in its details">
-              <Switch
-                on={s.notifyWatched}
-                onChange={(v) => set({ notifyWatched: v })}
-                label="Followed device notifications"
-              />
-            </Row>
-            {!s.notifySecurity && (
-              <p class="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
-                Security warnings still show in the app, but you won't get a pop-up when they happen.
-              </p>
             )}
           </Group>
 
@@ -180,6 +166,25 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
             )}
           </Group>
 
+          <Group title="App">
+            <Row stack title="Theme">
+              <Segmented
+                value={theme}
+                onChange={pickTheme}
+                options={[
+                  ['system', 'Match Windows'],
+                  ['light', 'Light'],
+                  ['dark', 'Dark'],
+                ]}
+              />
+            </Row>
+            <Row title="Start with Windows">
+              <Switch on={autostart} onChange={(v) => auto.mutate(v)} label="Start with Windows" />
+            </Row>
+          </Group>
+
+          {!data.update && <UpdatesGroup data={data} settings={s} set={set} />}
+
           <Group title="Your data" note="Everything stays on this PC">
             <Row title="Export to a spreadsheet" sub="CSV files, saved in Downloads">
               <button
@@ -193,8 +198,6 @@ export function SettingsPanel({ data, onClose }: { data: Dashboard; onClose: () 
             </Row>
             {exp.isError && <p class="text-xs text-rose-600">{String(exp.error)}</p>}
           </Group>
-
-          <UpdatesGroup data={data} settings={s} set={set} />
 
           {dev && (
             <Developer
