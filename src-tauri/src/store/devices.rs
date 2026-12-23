@@ -87,8 +87,8 @@ impl Store {
         Ok(())
     }
 
-    /// Devices among `online` whose services haven't been checked in a week (new ones first), at most `limit`.
-    /// Devices whose open services are due a check: the router every day, other devices every week.
+    /// Devices among `online` whose open services are due a check, at most `limit`, never-checked ones first: the router
+    /// every day, other devices every week.
     pub async fn due_port_checks(
         &self,
         online: &[(String, String)],
@@ -120,6 +120,7 @@ impl Store {
             }
         }
         due.sort();
+        due.dedup_by(|a, b| a.1 == b.1); // a device that answers on two addresses
         Ok(due.into_iter().take(limit).map(|(_, m, i)| (m, i)).collect())
     }
 }

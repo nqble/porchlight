@@ -6,14 +6,24 @@ use super::{ScanResult, MIN_MS, WEEK_MS};
 use crate::model::{IpSpan, Scan, WifiPoint};
 use crate::network::scan::Found;
 use libsql::params;
+use std::collections::{HashMap, HashSet};
+
+/// A known device counts as "joined" after at least this long away; phones nap for less.
+const AWAY_MS: i64 = 30 * MIN_MS;
+
+/// A known device before the scan being saved.
+struct Known {
+    ip: String,
+    last_seen: i64,
+}
 
 impl Store {
     /// Saves one scan. Returns the devices seen for the very first time (none on the first scan ever:
     /// that one is the starting point).
     pub async fn record_scan(&self, t: i64, found: &[Found], gap: i64) -> R<ScanResult> {
-        let first_run = self.device_count().await? == 0;
+        let known = self.known().await?;
         let mut new = Vec::new();
-        // the two scans before this one: a device absent from both (30+ minutes) and here now has joined
+        // the two scans before this one: a device absent from both, for 30+ minutes, and here now has joined
         let mut prev_t = Vec::new();
         let mut rows = self
             .conn
@@ -27,7 +37,7 @@ impl Store {
             prev_t.push(r.get::<i64>(0).map_err(e)?);
         }
         let chain = prev_t.len() == 2 && t - prev_t[0] < gap && prev_t[0] - prev_t[1] < gap;
-        let mut before = std::collections::HashSet::new();
+        let mut before = HashSet::new();
         if chain {
             let mut rows = self
                 .conn
@@ -45,7 +55,7 @@ impl Store {
         self.conn.execute_batch("BEGIN").await.map_err(e)?;
         // on any error, roll back: an unfinished transaction would make every later scan fail
         let written = self
-            .write_scan(t, found, first_run, chain, &before, &mut new, &mut joined)
+            .write_scan(t, found, &known, chain, &before, &mut new, &mut joined)
             .await;
         if let Err(err) = written {
             let _ = self.conn.execute_batch("ROLLBACK").await;
@@ -59,18 +69,50 @@ impl Store {
         Ok(ScanResult { new, joined })
     }
 
+    async fn known(&self) -> R<HashMap<String, Known>> {
+        let mut rows = self
+            .conn
+            .query("SELECT mac, ip, last_seen FROM devices", ())
+            .await
+            .map_err(e)?;
+        let mut out = HashMap::new();
+        while let Some(r) = rows.next().await.map_err(e)? {
+            let device = Known {
+                ip: r.get(1).map_err(e)?,
+                last_seen: r.get(2).map_err(e)?,
+            };
+            out.insert(r.get(0).map_err(e)?, device);
+        }
+        Ok(out)
+    }
+
     #[allow(clippy::too_many_arguments)]
     async fn write_scan(
         &self,
         t: i64,
         found: &[Found],
-        first_run: bool,
+        known: &HashMap<String, Known>,
         chain: bool,
-        before: &std::collections::HashSet<String>,
+        before: &HashSet<String>,
         new: &mut Vec<Found>,
         joined: &mut Vec<String>,
     ) -> R<()> {
+        let mut saved = HashSet::new();
         for f in found {
+            self.conn
+                .execute(
+                    "INSERT INTO ip_history (mac, ip, first, last) VALUES (?1, ?2, ?3, ?3)
+                     ON CONFLICT(mac, ip) DO UPDATE SET last = ?3",
+                    params![f.mac.clone(), f.ip.clone(), t],
+                )
+                .await
+                .map_err(e)?;
+            // one device can answer on several addresses: it is saved once, at the address it already had
+            let old = known.get(&f.mac);
+            let elsewhere = |old: &Known| f.ip != old.ip && found.iter().any(|x| x.mac == f.mac && x.ip == old.ip);
+            if old.is_some_and(elsewhere) || !saved.insert(&f.mac) {
+                continue;
+            }
             let changed = self
                 .conn
                 .execute(
@@ -91,12 +133,12 @@ impl Store {
                             f.name.clone(),
                             f.vendor.clone(),
                             t,
-                            i64::from(!first_run)
+                            i64::from(!known.is_empty())
                         ],
                     )
                     .await
                     .map_err(e)?;
-                if !first_run {
+                if !known.is_empty() {
                     new.push(Found {
                         mac: f.mac.clone(),
                         ip: f.ip.clone(),
@@ -104,17 +146,9 @@ impl Store {
                         vendor: f.vendor.clone(),
                     });
                 }
-            } else if chain && !before.contains(&f.mac) {
+            } else if chain && !before.contains(&f.mac) && old.is_some_and(|o| t - o.last_seen >= AWAY_MS) {
                 joined.push(f.mac.clone());
             }
-            self.conn
-                .execute(
-                    "INSERT INTO ip_history (mac, ip, first, last) VALUES (?1, ?2, ?3, ?3)
-                     ON CONFLICT(mac, ip) DO UPDATE SET last = ?3",
-                    params![f.mac.clone(), f.ip.clone(), t],
-                )
-                .await
-                .map_err(e)?;
             self.conn
                 .execute(
                     "INSERT OR IGNORE INTO sightings (t, mac) VALUES (?1, ?2)",
@@ -202,16 +236,21 @@ impl Store {
         Ok(out)
     }
 
-    /// For the "unusual time" check: on how many earlier days (in the last week, before today) the device was
-    /// seen, and whether it was ever seen within an hour of `hour` (11 PM counts as next to 12 AM).
+    /// For the "unusual time" check, from the last week before today: on how many of the days with a scan within an hour
+    /// of `hour` the device was seen at all, and whether it was ever seen within an hour of `hour` (11 PM counts as
+    /// next to 12 AM). Days the PC slept through that hour can't tell, so they don't count.
     pub async fn hour_history(&self, mac: &str, hour: u32, today_start: i64) -> R<(i64, bool)> {
+        let day = "date(t/1000, 'unixepoch', 'localtime')";
+        let apart = "abs(CAST(strftime('%H', t/1000, 'unixepoch', 'localtime') AS INTEGER) - ?1)";
+        let near = format!("MIN({apart}, 24 - {apart}) <= 1");
         let mut rows = self
             .conn
             .query(
-                "SELECT COUNT(DISTINCT date(t/1000, 'unixepoch', 'localtime')),
-                        COALESCE(SUM(MIN(abs(CAST(strftime('%H', t/1000, 'unixepoch', 'localtime') AS INTEGER) - ?1),
-                                         24 - abs(CAST(strftime('%H', t/1000, 'unixepoch', 'localtime') AS INTEGER) - ?1)) <= 1), 0)
-                 FROM sightings WHERE mac = ?2 AND t < ?3",
+                &format!(
+                    "SELECT (SELECT COUNT(DISTINCT {day}) FROM sightings WHERE mac = ?2 AND t < ?3
+                               AND {day} IN (SELECT {day} FROM sightings WHERE t < ?3 AND {near})),
+                            EXISTS (SELECT 1 FROM sightings WHERE mac = ?2 AND t < ?3 AND {near})"
+                ),
                 params![i64::from(hour), mac, today_start],
             )
             .await
