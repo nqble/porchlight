@@ -38,5 +38,8 @@ pub(crate) fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         developer::open_data_folder,
         updates::check_for_update,
         updates::install_update,
+        updates::release_notes,
+        updates::release_notes_seen,
+        updates::open_release_notes,
     ])
 }

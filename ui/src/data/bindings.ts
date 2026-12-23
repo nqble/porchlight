@@ -63,6 +63,12 @@ export const commands = {
 	 * events ([bytes done, total bytes or null]) while it downloads.
 	 */
 	installUpdate: (options?: InvokeOptions) => __TAURI_INVOKE<null>("install_update", undefined, options),
+	/** This version's release notes; None for a build without an entry in the changelog. */
+	releaseNotes: (options?: InvokeOptions) => __TAURI_INVOKE<ReleaseNotes | null>("release_notes", undefined, options),
+	/** The window has opened with the release notes: they don't open by themselves again until the next update. */
+	releaseNotesSeen: (options?: InvokeOptions) => __TAURI_INVOKE<null>("release_notes_seen", undefined, options),
+	/** Opens this version's release on GitHub in the web browser. */
+	openReleaseNotes: (options?: InvokeOptions) => __TAURI_INVOKE<null>("open_release_notes", undefined, options),
 };
 
 /** Built-in Tauri events */
@@ -166,6 +172,8 @@ export type Dashboard_Deserialize = {
 	version: string,
 	/**  A newer version found by the last update check, until it is installed. */
 	update?: UpdateInfo | null,
+	/**  Porchlight was just updated: the window opens with the release notes. */
+	notesDue: boolean,
 	autostart: boolean,
 	scanning: boolean,
 };
@@ -197,6 +205,8 @@ export type Dashboard_Serialize = {
 	version: string,
 	/**  A newer version found by the last update check, until it is installed. */
 	update: UpdateInfo | null,
+	/**  Porchlight was just updated: the window opens with the release notes. */
+	notesDue: boolean,
 	autostart: boolean,
 	scanning: boolean,
 };
@@ -399,6 +409,15 @@ export type Nearby = {
 	suspicious: boolean,
 };
 
+export type NoteSection = {
+	/**  "new", "improved", "fixed", "performance" or "hood". */
+	kind: string,
+	/**  What follows the section's name, such as "v1.1.0 vs v1.0.0" (usually empty). */
+	note: string,
+	/**  One line each, with **bold** and `code`. */
+	items: string[],
+};
+
 /**  What the internet sees: your public address, provider, and which DNS servers really answer your lookups. */
 export type Online = Online_Serialize | Online_Deserialize;
 
@@ -482,6 +501,13 @@ export type PublicChange = {
 	t: number | null,
 	ip: string,
 	provider: string,
+};
+
+/**  A version's release notes (release_notes.rs, docs/RELEASING.md). */
+export type ReleaseNotes = {
+	title: string,
+	intro: string[],
+	sections: NoteSection[],
 };
 
 export type Scan = {
@@ -592,8 +618,8 @@ export type Status_Serialize = {
 /**  A newer version of Porchlight, found by the update check. */
 export type UpdateInfo = {
 	version: string,
-	/**  What changed, from the release notes (may be empty). */
-	notes: string,
+	/**  What changed, from the release (may be empty). */
+	notes: ReleaseNotes,
 };
 
 /**

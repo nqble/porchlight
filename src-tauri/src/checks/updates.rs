@@ -3,7 +3,7 @@
 //! release gets there is docs/RELEASING.md.
 
 use crate::model::UpdateInfo;
-use crate::{debug, notify, now_ms, AppState};
+use crate::{debug, notify, now_ms, release_notes, AppState};
 use std::sync::atomic::Ordering;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -45,7 +45,7 @@ pub(crate) async fn check_now(app: &AppHandle) -> Result<Option<UpdateInfo>, Str
     };
     let info = found.map(|u| UpdateInfo {
         version: u.version.clone(),
-        notes: u.body.clone().unwrap_or_default(),
+        notes: release_notes::parse(u.body.as_deref().unwrap_or_default()),
     });
     debug::log(
         app,

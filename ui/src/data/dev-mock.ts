@@ -1,6 +1,7 @@
 // Development only: when the page runs in a normal browser (no Tauri), show a simulated week so the design can be
 // checked. The devices come from ui/dev/fixture.json when you saved one from your own network (git ignores it),
 // otherwise from the made-up home in sample-network.ts. Never included in the app build.
+import type { ReleaseNotes } from './bindings';
 import type { Dashboard } from './lib';
 import { SAMPLE_DEVICES, SAMPLE_HOME as home } from './sample-network';
 
@@ -20,6 +21,29 @@ async function loadDevices(): Promise<{ devices: Dashboard['devices']; always: S
   const devices = SAMPLE_DEVICES.map(({ alwaysOn: _, ...d }) => d);
   return { devices, always: new Set(SAMPLE_DEVICES.filter((d) => d.alwaysOn).map((d) => d.mac)) };
 }
+
+export const SAMPLE_NOTES: ReleaseNotes = {
+  title: 'faster scans',
+  intro: ['An example of what a release looks like.'],
+  sections: [
+    {
+      kind: 'new',
+      note: '',
+      items: [
+        '**Choose the hour of the speed test.** Every day, every 3 days or once a week.',
+        '**A page per alert.**',
+      ],
+    },
+    { kind: 'improved', note: '', items: ['**Clearer words** for the router check.'] },
+    { kind: 'fixed', note: '', items: ['**A sleeping phone** no longer shows as gone after one missed scan.'] },
+    {
+      kind: 'performance',
+      note: 'v1.1.0 vs v1.0.0',
+      items: ['**Faster scans** on large networks: 2 s instead of 4 s.'],
+    },
+    { kind: 'hood', note: '', items: ['**Smaller files.** `settings.tsx` is split in two.'] },
+  ],
+};
 
 export async function mockDashboard(): Promise<Dashboard> {
   const fx = await loadDevices();
@@ -216,9 +240,9 @@ export async function mockDashboard(): Promise<Dashboard> {
     },
     version: '1.0.0',
     // ?update=1 shows a newer version waiting, as after the daily update check found one
-    update: new URLSearchParams(location.search).has('update')
-      ? { version: '1.1.0', notes: '- Faster scans on large networks\n- Clearer words for the router check' }
-      : null,
+    update: new URLSearchParams(location.search).has('update') ? { version: '1.1.0', notes: SAMPLE_NOTES } : null,
+    // ?notes=1 opens with the release notes, as after an update
+    notesDue: new URLSearchParams(location.search).has('notes'),
     status: { generated: now, network: '192.168.1.0/24', router: home.router, myIp: '192.168.1.20', scanError: null },
     devices,
     scans,

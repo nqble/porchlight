@@ -195,6 +195,8 @@ pub struct Dashboard {
     pub version: String,
     /// A newer version found by the last update check, until it is installed.
     pub update: Option<UpdateInfo>,
+    /// Porchlight was just updated: the window opens with the release notes.
+    pub notes_due: bool,
     pub autostart: bool,
     pub scanning: bool,
 }
@@ -228,8 +230,28 @@ pub struct Settings {
 #[serde(rename_all = "camelCase")]
 pub struct UpdateInfo {
     pub version: String,
-    /// What changed, from the release notes (may be empty).
-    pub notes: String,
+    /// What changed, from the release (may be empty).
+    pub notes: ReleaseNotes,
+}
+
+/// A version's release notes (release_notes.rs, docs/RELEASING.md).
+#[derive(Serialize, Deserialize, Type, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ReleaseNotes {
+    pub title: String,
+    pub intro: Vec<String>,
+    pub sections: Vec<NoteSection>,
+}
+
+#[derive(Serialize, Deserialize, Type, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct NoteSection {
+    /// "new", "improved", "fixed", "performance" or "hood".
+    pub kind: String,
+    /// What follows the section's name, such as "v1.1.0 vs v1.0.0" (usually empty).
+    pub note: String,
+    /// One line each, with **bold** and `code`.
+    pub items: Vec<String>,
 }
 
 impl Default for Settings {

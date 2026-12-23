@@ -1,5 +1,5 @@
-//! The two things the app opens in the web browser: its repository (the GitHub logo in the sidebar), and the page that
-//! explains an alert (the "?" beside it, docs/alerts/ in the repository). The app itself sends nothing; the browser
+//! What the app opens in the web browser: its repository (the GitHub logo in the sidebar), this version's release (from
+//! the release notes), and the page that explains an alert (the "?" beside it, docs/alerts/ in the repository). The app itself sends nothing; the browser
 //! visits GitHub, and only when the user clicks.
 
 const REPOSITORY: &str = "https://github.com/nqble/porchlight";
@@ -38,6 +38,11 @@ pub fn open_help(topic: &str) -> Result<(), String> {
 /// Opens the repository in the default browser.
 pub fn open_repository() -> Result<(), String> {
     open(REPOSITORY)
+}
+
+/// Opens a version's release, with its notes, in the default browser.
+pub fn open_release(version: &str) -> Result<(), String> {
+    open(&format!("{REPOSITORY}/releases/tag/v{version}"))
 }
 
 /// The command Windows would run for an https link, for example `"C:\\...\\browser.exe" --single-argument %1`. The first
