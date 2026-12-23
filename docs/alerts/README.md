@@ -26,7 +26,8 @@ harmless reasons first), what to do, and how Porchlight decided.
 - **Porchlight watches and warns; it changes nothing.** It can't block a device or change a setting on your router.
 - **Each check first learns what is normal** on your network, then alerts when that changes
   ([why](../decisions/0005-learn-first-then-alert.md)). Something already wrong on the first day is learned as normal.
-- **The same alert comes at most once a day.**
+- **The same alert comes at most once a day.** A different change on the same day alerts again; undoing one (a VPN turned
+  off) doesn't.
 - **Got it** hides an alert. It stays in the Advanced view under Alerts, "Last 30 days".
 - **Two or three alerts at once often share one cause.** Turning on a VPN can change your DNS, your provider and who
   answers your lookups within minutes.

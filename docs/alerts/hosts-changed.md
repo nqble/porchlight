@@ -40,5 +40,6 @@ Lines being **removed** is usually a program tidying up after itself.
 
 ## How Porchlight decides
 
-After each scan it compares the file with the last time. Comments and blank lines don't count. It only reads the file and
+After each scan it compares the file with the last time. Comments and blank lines don't count, and
+neither does undoing a change within a day. It only reads the file and
 never changes it.

@@ -37,7 +37,8 @@ DNS service and not your connection.
 ## How Porchlight decides
 
 After each scan it reads the DNS servers of every connection that has a router. A change must be there in two scans in a
-row, so a VPN that connects for a minute doesn't alert. It reads the IPv4 setting only.
+row, so a VPN that connects for a minute doesn't alert. Changing back within a day doesn't alert either; any other change does.
+It reads the IPv4 setting only.
 
 Related: [Some website lookups skip your DNS](dns-leak.md) ·
 [Your router changed the DNS it gives devices](router-dns-changed.md)

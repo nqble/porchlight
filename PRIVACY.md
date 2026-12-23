@@ -12,7 +12,7 @@ This page lists every request the app can make.
 | Scans and router checks | Your own network only | Every 15 minutes | On |
 | [Internet response time](#response-time) | `1.1.1.1` (Cloudflare), or `8.8.8.8` (Google) if that fails | Every minute | On |
 | [Update check](#update-check) | GitHub | Once a day | On, can be turned off |
-| [Privacy check](#privacy-check) | Mullvad's check service | Every 6 hours | **Off** |
+| [Privacy check](#privacy-check) | Mullvad's check service | Every 6 hours, or an hour after a failed one | **Off** |
 | [Speed test](#speed-test) | speedtest.net and a server near you | At the time you choose: daily, every 3 days or weekly | **Off** |
 | [GitHub logo and the "?" buttons](#links-to-github) | GitHub, in your browser | Only when you click | – |
 

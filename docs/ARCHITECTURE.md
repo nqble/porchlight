@@ -94,9 +94,10 @@ porchlight/
 │       │   ├── scans.rs      scans, sightings, address and Wi-Fi signal history
 │       │   ├── devices.rs    the device list
 │       │   ├── alerts.rs     alerts and their de-duplication
-│       │   └── history.rs    minute-by-minute response, outages, the daily summary
+│       │   ├── history.rs    minute-by-minute response, outages, the daily summary
+│       │   └── tests.rs      tests of the rules in these files
 │       ├── release_notes.rs  reads CHANGELOG.md's entries, and shows a version's notes once after an update
-│       ├── notify.rs       Windows notifications
+│       ├── notify.rs       Windows notifications, and reporting a change (DNS, hosts file, provider)
 │       ├── tray.rs         the tray icon and its menu
 │       ├── window.rs       the dashboard window (created on open, destroyed on close)
 │       └── debug.rs        the log, Developer tools actions and the --run command line
