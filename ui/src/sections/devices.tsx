@@ -32,7 +32,7 @@ export function OldDevices({ devices, onOpen }: { devices: Device[]; onOpen: (ma
       />
       <ul class={`${card} divide-y divide-gray-100 dark:divide-neutral-800`}>
         {old.map((d) => (
-          <li class="flex items-center gap-3 px-5 py-2.5 text-sm">
+          <li key={d.mac} class="flex items-center gap-3 px-5 py-2.5 text-sm">
             <Icon name={kind(d)[0]} class="size-4 text-gray-500 dark:text-neutral-400" />
             <button class="min-w-0 flex-1 truncate text-left font-medium hover:underline" onClick={() => onOpen(d.mac)}>
               {label(d)}
@@ -206,17 +206,20 @@ export function Row({
   const [k, typeName] = kind(d);
   const on = p.onlineNow(d.mac),
     since = p.onlineSince(d.mac);
-  const firstScan = p.scans[0]?.t ?? 0;
   const [editing, setEditing] = useState(false);
   const rename = useRename();
   const known = useMarkKnown();
   const input = useRef<HTMLInputElement>(null);
+  const open = useRef(false);
   useEffect(() => {
+    open.current = editing;
     if (editing) input.current?.select();
   }, [editing]);
-  const save = () => {
-    const v = input.current?.value.trim() ?? '';
-    rename.mutate({ mac: d.mac, name: v && v !== label(d) ? v : v ? (d.nickname ?? null) : null });
+  // Enter and Escape remove the field, which makes it lose focus: only the first of these counts
+  const finish = (name: string | null) => {
+    if (!open.current) return;
+    open.current = false;
+    if (name !== null && name !== label(d)) rename.mutate({ mac: d.mac, name: name || null });
     setEditing(false);
   };
   const meta = [typeName, d.nickname ? d.name : d.vendor && d.mac !== 'THIS-PC' ? shortVendor(d.vendor) : null]
@@ -242,10 +245,10 @@ export function Row({
                 aria-label="Device name"
                 class="w-56 rounded-md border border-brand-500 bg-white px-2 py-0.5 text-sm font-semibold outline-none ring-2 ring-brand-500/20 dark:bg-neutral-950"
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') save();
-                  if (e.key === 'Escape') setEditing(false);
+                  if (e.key === 'Enter') finish(e.currentTarget.value.trim());
+                  if (e.key === 'Escape') finish(null);
                 }}
-                onBlur={save}
+                onBlur={(e) => finish(e.currentTarget.value.trim())}
               />
             ) : (
               <div class="flex items-center gap-1.5 font-semibold">
@@ -306,9 +309,9 @@ export function Row({
           <span class="inline-flex items-center gap-1.5 text-[13px]">
             <i class="size-2 rounded-full bg-good" />
             Online
-            {since && since > firstScan && (
+            {since?.joined && (
               <span class="text-gray-500 dark:text-neutral-400">
-                · {now - since < p.every ? 'just joined' : dur(now - since)}
+                · {now - since.t < p.every ? 'just joined' : dur(now - since.t)}
               </span>
             )}
           </span>

@@ -24,7 +24,7 @@ export function AlertsPage({ data, onOpen }: { data: Dashboard; onOpen: (mac: st
         </Banner>
       )}
       {open.map((a) => (
-        <AlertBanner a={a} devices={data.devices} onOpen={onOpen} />
+        <AlertBanner key={a.id} a={a} devices={data.devices} onOpen={onOpen} />
       ))}
       {fresh.length > 0 && <NewDevices fresh={fresh} onOpen={onOpen} />}
       {!err && !open.length && !fresh.length && (
@@ -36,7 +36,7 @@ export function AlertsPage({ data, onOpen }: { data: Dashboard; onOpen: (mac: st
       <ul class={`${card} divide-y divide-gray-100 dark:divide-neutral-800`}>
         {earlier.length ? (
           earlier.map((a) => (
-            <li class="flex items-start gap-3 px-5 py-3 text-sm">
+            <li key={a.id} class="flex items-start gap-3 px-5 py-3 text-sm">
               <span class="num w-36 shrink-0 text-xs leading-5 text-gray-500 dark:text-neutral-400">
                 {fmtDay(a.t)}, {fmtTime(a.t)}
               </span>
@@ -102,7 +102,10 @@ function NewDevices({ fresh, onOpen }: { fresh: Device[]; onOpen: (mac: string) 
       <span>Check that you know {fresh.length > 1 ? 'them' : 'it'}. If not, change your Wi-Fi password.</span>
       <ul class="mt-3 flex flex-wrap gap-2">
         {fresh.map((d) => (
-          <li class="inline-flex items-center gap-2 rounded-lg bg-white/70 py-1 pr-1 pl-3 text-sm text-gray-800 ring-1 ring-amber-200 dark:bg-neutral-900/60 dark:text-neutral-100 dark:ring-amber-900/60">
+          <li
+            key={d.mac}
+            class="inline-flex items-center gap-2 rounded-lg bg-white/70 py-1 pr-1 pl-3 text-sm text-gray-800 ring-1 ring-amber-200 dark:bg-neutral-900/60 dark:text-neutral-100 dark:ring-amber-900/60"
+          >
             <Icon name={kind(d)[0]} class="size-4 text-gray-500 dark:text-neutral-400" />
             <button class="font-medium hover:underline" onClick={() => onOpen(d.mac)}>
               {label(d)}

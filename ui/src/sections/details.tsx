@@ -77,7 +77,7 @@ export function DeviceDetails({ d, p, now, onClose }: { d: Device; p: Presence; 
               {on ? (
                 <span class="inline-flex items-center gap-1.5">
                   <i class="size-2 rounded-full bg-good" />
-                  Online{since && since > (p.scans[0]?.t ?? 0) ? ` since ${fmtTime(since)}` : ''}
+                  Online{since?.joined ? ` since ${fmtTime(since.t)}` : ''}
                 </span>
               ) : (
                 <span class="inline-flex items-center gap-1.5 text-gray-500 dark:text-neutral-400">
@@ -129,12 +129,7 @@ export function DeviceDetails({ d, p, now, onClose }: { d: Device; p: Presence; 
             <Fact label="Days on the Wi-Fi" value={`${st.days} of 7`} hint="This week" />
             <Fact label="Time on the Wi-Fi" value={st.online ? dur(st.online) : '—'} hint="This week" />
             <Fact label="Usually on" value={st.usual ?? 'No pattern yet'} hint="Half the days or more" small />
-            <Fact
-              label="First seen"
-              value={fmtDate(d.firstSeen ?? 0)}
-              hint={`${Math.max(1, Math.round((now - (d.firstSeen ?? now)) / DAY))} days ago`}
-              small
-            />
+            <Fact label="First seen" value={fmtDate(d.firstSeen ?? 0)} hint={ago(d.firstSeen ?? now)} small />
           </div>
 
           <Block title="When it's usually on" note="Share of days, by hour">

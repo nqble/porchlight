@@ -75,6 +75,7 @@ export function TitleBar({
 
 function Pill({ busy, n, data, onClick }: { busy: boolean; n: number; data: Dashboard; onClick: () => void }) {
   const t = data.status.generated;
+  const failed = !!data.status.scanError;
   const base =
     'ml-3.5 inline-flex min-w-0 items-center gap-2 self-center rounded-full border py-0.5 pr-3 pl-2.5 text-[12.5px] whitespace-nowrap';
   if (n && !busy)
@@ -93,14 +94,16 @@ function Pill({ busy, n, data, onClick }: { busy: boolean; n: number; data: Dash
       class={`${base} border-gray-200 text-gray-500 dark:border-neutral-800 dark:text-neutral-400`}
     >
       <i
-        class={`size-[7px] shrink-0 rounded-full ${busy ? 'pulse bg-brand-500 ring-3 ring-brand-500/20' : 'bg-good ring-3 ring-good/15'}`}
+        class={`size-[7px] shrink-0 rounded-full ${busy ? 'pulse bg-brand-500 ring-3 ring-brand-500/20' : failed ? 'bg-amber-500 ring-3 ring-amber-500/15' : 'bg-good ring-3 ring-good/15'}`}
       />
       <span data-tauri-drag-region class="truncate">
         {busy
           ? `Scanning ${netName(data)}…`
-          : t
-            ? `Watching ${netName(data)} · ${ago(t)}`
-            : `Watching ${netName(data)}`}
+          : failed
+            ? "The last scan didn't work"
+            : t
+              ? `Watching ${netName(data)} · ${ago(t)}`
+              : `Watching ${netName(data)}`}
       </span>
     </span>
   );
