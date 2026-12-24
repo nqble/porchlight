@@ -8,10 +8,22 @@ const DAY: i64 = 24 * 60 * M;
 /// Any fixed moment, for tests where the time of day doesn't matter.
 const T0: i64 = 1_800_000_000_000;
 
-async fn temp_store(name: &str) -> Store {
+pub(crate) async fn temp_store(name: &str) -> Store {
     let p = std::env::temp_dir().join(format!("porchlight-test-{name}-{}.db", std::process::id()));
     let _ = std::fs::remove_file(&p);
     Store::open(&p).await.unwrap()
+}
+
+impl Store {
+    /// Makes saving an alert fail, as when another program holds the file.
+    pub(crate) async fn break_alerts(&self, on: bool) {
+        let sql = if on {
+            "CREATE TRIGGER no_alerts BEFORE INSERT ON alerts BEGIN SELECT RAISE(ABORT, 'busy'); END;"
+        } else {
+            "DROP TRIGGER no_alerts;"
+        };
+        self.conn.execute_batch(sql).await.unwrap();
+    }
 }
 
 fn dev(mac: &str, ip: &str) -> Found {
@@ -118,6 +130,21 @@ fn gap_follows_the_scan_interval() {
     assert_eq!([5, 15, 30, 60].map(|m| gap_ms(m) / M), [40, 40, 55, 100]);
 }
 
+/// The charts show a week of scans: one with hourly scans stays whole after a shorter interval is picked.
+#[test]
+fn a_slower_interval_counts_for_the_week_after_it() {
+    tauri::async_runtime::block_on(async {
+        let s = temp_store("interval").await;
+        assert_eq!(s.slowest_scans(T0, 60).await.unwrap(), 60);
+        s.note_scan_interval(T0, 60, 30).await.unwrap();
+        s.note_scan_interval(T0 + DAY, 30, 15).await.unwrap();
+        assert_eq!(s.slowest_scans(T0 + 6 * DAY, 15).await.unwrap(), 60);
+        assert_eq!(s.slowest_scans(T0 + 8 * DAY, 15).await.unwrap(), 15);
+        s.note_scan_interval(T0 + 8 * DAY, 15, 30).await.unwrap();
+        assert_eq!(s.slowest_scans(T0 + 8 * DAY, 30).await.unwrap(), 30);
+    });
+}
+
 // ---------- unusual times ----------
 
 async fn sighting(s: &Store, t: i64, mac: &str) {
@@ -222,6 +249,43 @@ fn every_change_is_reported_but_undoing_it_is_not() {
                 true,  // going back, but not the same day
             ]
         );
+    });
+}
+
+/// A VPN turned on and off twice in one day: turning it off is undoing a change, the second time too.
+#[test]
+fn undoing_a_repeated_change_stays_quiet() {
+    tauri::async_runtime::block_on(async {
+        let s = temp_store("vpn-twice").await;
+        let mut reported = Vec::new();
+        for (hour, old, new) in [
+            (0, "Quad9", "VPN"),
+            (1, "VPN", "Quad9"),
+            (2, "Quad9", "VPN"),
+            (3, "VPN", "Quad9"),
+        ] {
+            let body = format!("{new} instead of {old}");
+            let change = Change { old, new };
+            reported.push(
+                s.add_change_alert(T0 + hour * 60 * M, "dns-changed", change, "DNS changed", &body)
+                    .await
+                    .unwrap(),
+            );
+        }
+        assert_eq!(reported, [true, false, false, false]);
+    });
+}
+
+/// "… is mine" answers for that device only: another one handing out addresses is still a warning.
+#[test]
+fn accepting_one_device_leaves_the_others_open() {
+    tauri::async_runtime::block_on(async {
+        let s = temp_store("accept-one").await;
+        for mac in ["NAS", "STRANGER"] {
+            s.add_alert(T0, "dhcp-rogue", Some(mac), "x", "x").await.unwrap();
+        }
+        s.dismiss_about("dhcp-rogue", "NAS").await.unwrap();
+        assert_eq!(s.open_security_alerts(T0).await.unwrap(), 1);
     });
 }
 

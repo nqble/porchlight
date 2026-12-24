@@ -86,9 +86,8 @@ impl Store {
             }
         }
         let saved = self.add_alert_distinct(t, kind, None, title, body).await?;
-        if saved {
-            self.set(&undo_key, &format!("{t}\n{}", change.old)).await?;
-        }
+        // also when it was a repeat of today's alert: undoing it again is just as quiet
+        self.set(&undo_key, &format!("{t}\n{}", change.old)).await?;
         Ok(saved)
     }
 
@@ -107,10 +106,13 @@ impl Store {
         Ok(())
     }
 
-    /// Dismisses every open alert of one kind.
-    pub async fn dismiss_kind(&self, kind: &str) -> R<()> {
+    /// Dismisses the alerts of one kind about one device.
+    pub async fn dismiss_about(&self, kind: &str, mac: &str) -> R<()> {
         self.conn
-            .execute("UPDATE alerts SET dismissed = 1 WHERE kind = ?1", params![kind])
+            .execute(
+                "UPDATE alerts SET dismissed = 1 WHERE kind = ?1 AND mac = ?2",
+                params![kind, mac],
+            )
             .await
             .map_err(e)?;
         Ok(())

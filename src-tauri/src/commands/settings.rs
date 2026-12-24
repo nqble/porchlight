@@ -1,6 +1,6 @@
 //! Commands that change settings: the home Wi-Fi, starting with Windows, the theme and the Settings tab.
 
-use crate::checks::wifi::wifi_check;
+use crate::checks::wifi::{set_listening, wifi_check};
 use crate::model;
 use crate::window::tauri_theme;
 use crate::{now_ms, AppState};
@@ -60,9 +60,9 @@ pub async fn set_settings(app: AppHandle, state: State<'_, AppState>, settings: 
         .store
         .set("settings", &serde_json::to_string(&s).map_err(|e| e.to_string())?)
         .await?;
-    if !s.wifi_listen {
-        state.store.set("wifi-state", "disabled").await?;
-    }
+    set_listening(&state.store, s.wifi_listen).await?;
+    let before = state.settings.lock().unwrap().scan_minutes;
+    state.store.note_scan_interval(now_ms(), before, s.scan_minutes).await?;
     *state.settings.lock().unwrap() = s;
     let _ = app.emit("dashboard-updated", ());
     Ok(())

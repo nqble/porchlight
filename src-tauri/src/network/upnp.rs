@@ -228,6 +228,7 @@ fn unescape(s: &str) -> String {
 
 pub fn control_urls(xml: &str, location: &str) -> Vec<(String, String)> {
     let base = tag(xml, "URLBase")
+        .filter(|b| !b.is_empty())
         .map(|b| unescape(b).trim_end_matches('/').to_string())
         .unwrap_or_else(|| {
             let start = location.find("://").map_or(0, |i| i + 3);
@@ -314,6 +315,14 @@ mod tests {
             control_urls(&with_base, "http://ignored/x")[0].0,
             "http://10.0.0.1:5000/upnp/control/WANIPConn1"
         );
+        for empty in ["<URLBase></URLBase>", "<URLBase/>"] {
+            let xml = format!("<root>{empty}{}</root>", &xml[6..]);
+            assert_eq!(
+                control_urls(&xml, "http://192.168.1.1:49152/desc.xml")[0].0,
+                "http://192.168.1.1:49152/upnp/control/WANIPConn1",
+                "an empty base means the description's own address"
+            );
+        }
         assert!(control_urls("<root/>", "http://a/b").is_empty());
     }
 

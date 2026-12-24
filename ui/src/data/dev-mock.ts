@@ -202,6 +202,7 @@ export async function mockDashboard(): Promise<Dashboard> {
       servers: [home.router],
       dns: [`${home.router} (router)`],
       pcServer: home.router,
+      accepted: [] as string[],
     },
     online: {
       checked: now - 3 * 36e5,
@@ -238,6 +239,7 @@ export async function mockDashboard(): Promise<Dashboard> {
       speedDays: 1,
       updateCheck: true,
     },
+    slowestScanMinutes: 15,
     version: '1.0.0',
     // ?update=1 shows a newer version waiting, as after the daily update check found one
     update: new URLSearchParams(location.search).has('update') ? { version: '1.1.0', notes: SAMPLE_NOTES } : null,

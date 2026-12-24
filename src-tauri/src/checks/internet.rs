@@ -129,6 +129,7 @@ pub(crate) async fn online_checks(app: &AppHandle) -> bool {
                 .unwrap_or_default();
             let prev = changes.first().cloned();
             if prev.as_ref().is_none_or(|c| c.ip != p.ip || c.provider != p.provider) {
+                let mut reported = true;
                 // the last provider with a name: some answers come without one
                 if let Some(prev) = changes.iter().find(|c| !c.provider.is_empty()) {
                     if prev.provider != p.provider && !p.provider.is_empty() {
@@ -139,7 +140,7 @@ pub(crate) async fn online_checks(app: &AppHandle) -> bool {
                             old: &prev.provider,
                             new: &p.provider,
                         };
-                        report_change(
+                        reported = report_change(
                             app,
                             t,
                             "isp-changed",
@@ -150,18 +151,21 @@ pub(crate) async fn online_checks(app: &AppHandle) -> bool {
                         .await;
                     }
                 }
-                changes.insert(
-                    0,
-                    PublicChange {
-                        t: t as f64,
-                        ip: p.ip.clone(),
-                        provider: p.provider.clone(),
-                    },
-                );
-                changes.truncate(20);
-                let _ = s
-                    .set("public-changes", &serde_json::to_string(&changes).unwrap_or_default())
-                    .await;
+                // an alert that couldn't be saved is tried again at the next check
+                if reported {
+                    changes.insert(
+                        0,
+                        PublicChange {
+                            t: t as f64,
+                            ip: p.ip.clone(),
+                            provider: p.provider.clone(),
+                        },
+                    );
+                    changes.truncate(20);
+                    let _ = s
+                        .set("public-changes", &serde_json::to_string(&changes).unwrap_or_default())
+                        .await;
+                }
             }
             o.public_ip = Some(p.ip);
             o.provider = Some(p.provider);

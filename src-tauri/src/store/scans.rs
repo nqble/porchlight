@@ -202,6 +202,26 @@ impl Store {
         Ok(out)
     }
 
+    /// The scan interval was changed in Settings. The week of scans before it keeps its own, longer spacing, which must not
+    /// read as "the PC was off" (`slowest_scans`).
+    pub async fn note_scan_interval(&self, now: i64, before: u32, after: u32) -> R<()> {
+        let slowest = self.slowest_scans(now, before).await?;
+        if before > after && before >= slowest {
+            self.set("slower-scans", &format!("{before}|{}", now + WEEK_MS)).await?;
+        }
+        Ok(())
+    }
+
+    /// The longest scan interval in use in the last 7 days, in minutes. `current` is the one in Settings.
+    pub async fn slowest_scans(&self, now: i64, current: u32) -> R<u32> {
+        let noted = self.get("slower-scans").await?.unwrap_or_default();
+        let slower = noted.split_once('|').and_then(|(minutes, until)| {
+            let until: i64 = until.parse().ok()?;
+            (now < until).then(|| minutes.parse::<u32>().ok())?
+        });
+        Ok(slower.unwrap_or(0).max(current))
+    }
+
     pub async fn record_wifi(&self, t: i64, signal: Option<u32>) -> R<()> {
         self.conn
             .execute(
