@@ -1,6 +1,10 @@
 // Calendar days for the weekly charts, and the hours a device is usually on. A day is 23 or 25 hours long when the
 // clocks change, so days are counted on the calendar here and never as 24 hours. No imports, so ui/tests/ can run it.
 
+export const MIN = 60_000;
+export const HOUR = 60 * MIN;
+export const DAY = 24 * HOUR;
+
 /** One calendar day: from its midnight to the next. */
 export interface Day {
   start: number;
@@ -56,3 +60,5 @@ export function usualHours(shares: number[]): [number, number] | null {
   }
   return best;
 }
+
+export const fmtHour = (h: number) => (h === 0 ? '12 AM' : h === 12 ? 'Noon' : `${h % 12} ${h < 12 ? 'AM' : 'PM'}`);
