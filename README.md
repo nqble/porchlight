@@ -92,11 +92,16 @@ without becoming a network expert.
 
 ## Install
 
-> [!NOTE]
-> There is no ready-made download yet. Until the first release appears on the
-> [Releases page](https://github.com/nqble/porchlight/releases), you can build the installer yourself, as below.
+You need Windows 10 or 11 (64-bit). Download `Porchlight_…_x64-setup.exe` from the
+[newest release](https://github.com/nqble/porchlight/releases/latest) and run it. It isn't code-signed, so Windows may
+warn you the first time: choose **More info**, then **Run anyway**.
 
-You need Windows 10 or 11 and:
+Porchlight scans as soon as it starts, and opens with Windows from then on; you can turn that off in Settings.
+[Using Porchlight](docs/USING.md) walks you through the first day.
+
+### Build it yourself
+
+You need:
 
 - [Rust](https://rustup.rs) (stable). Its installer also offers the Microsoft C++ build tools it needs.
 - [Node.js](https://nodejs.org) 22.18 or newer.
@@ -109,11 +114,7 @@ npm ci
 npm run build
 ```
 
-The installer is then in `src-tauri\target\release\bundle\nsis\`. It isn't code-signed, so Windows may warn you the first
-time: choose **More info**, then **Run anyway**.
-
-Porchlight scans as soon as it starts, and opens with Windows from then on; you can turn that off in Settings.
-[Using Porchlight](docs/USING.md) walks you through the first day.
+The installer is then in `src-tauri\target\release\bundle\nsis\`.
 
 ## Private by design
 
