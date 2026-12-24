@@ -55,7 +55,8 @@ export function SettingsPanel({
   };
   const [dev, setDev] = useState(localStorage.getItem('dev') === '1');
   const [taps, setTaps] = useState(0);
-  const ssids = [...new Set(data.wifi.nearby.map((n) => n.ssid).filter(Boolean))];
+  // yours is in the list also when it isn't heard right now
+  const ssids = [...new Set([data.wifi.homeSsid ?? '', ...data.wifi.nearby.map((n) => n.ssid)])].filter(Boolean);
 
   return (
     <div class="fixed inset-x-0 top-10 bottom-0 z-40">

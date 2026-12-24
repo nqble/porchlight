@@ -326,7 +326,7 @@ export function PrivacyCard({ data }: { data: Dashboard }) {
               <Icon name="globe" class="size-4" />
             </Status>
             <div class="min-w-0 flex-1 text-sm">
-              <div class="font-semibold">{o.provider ?? 'Unknown provider'}</div>
+              <div class="font-semibold">{o.provider || 'Unknown provider'}</div>
               <div class="num selectable text-xs text-gray-500 dark:text-neutral-400">
                 {[o.publicIp, o.location].filter(Boolean).join(' · ')}
               </div>
@@ -338,7 +338,8 @@ export function PrivacyCard({ data }: { data: Dashboard }) {
                   <ul class="num mt-1 space-y-0.5 text-gray-500 dark:text-neutral-400">
                     {o.changes.slice(1).map((c) => (
                       <li>
-                        {c.ip} · {c.provider} · until {fmtDate(o.changes[o.changes.indexOf(c) - 1].t)}
+                        {c.ip} · {c.provider || 'Unknown provider'} · until{' '}
+                        {fmtDate(o.changes[o.changes.indexOf(c) - 1].t)}
                       </li>
                     ))}
                   </ul>
@@ -480,14 +481,16 @@ function Handout({ data }: { data: Dashboard }) {
   const h = data.dhcp,
     router = data.status.router;
   const accept = useAcceptDhcpServer();
-  const others = h.servers.filter((s) => s !== router);
+  const named = (ip: string) => (nameAt(data, ip) === ip ? ip : `${nameAt(data, ip)} (${ip})`);
+  const others = h.servers.filter((s) => s !== router && !h.accepted.includes(s));
+  const answered = h.servers.map((ip) => (ip === router ? 'your router' : `${named(ip)}, which is yours`));
   return (
     <RouterPart title="Who hands out addresses" when={h.checked}>
       {h.state === 'rogue' ? (
         <>
           <p class="font-medium text-rose-700 dark:text-rose-300">
-            Besides your router, {others.map((ip) => `${nameAt(data, ip)} (${ip})`).join(' and ')} answered. Devices
-            that take an address from it can be redirected. <Help topic="dhcp-rogue" about="another device answered" />
+            Besides your router, {others.map(named).join(' and ')} answered. Devices that take an address from it can be
+            redirected. <Help topic="dhcp-rogue" about="another device answered" />
           </p>
           <p class="mt-2 text-xs text-gray-500 dark:text-neutral-400">
             Set up on purpose (a Pi-hole or a NAS)? Mark it to stop alerts:
@@ -506,7 +509,11 @@ function Handout({ data }: { data: Dashboard }) {
           )}
         </>
       ) : h.state === 'ok' ? (
-        <p>Only your router answered.</p>
+        <p>
+          {h.servers.some((ip) => ip !== router)
+            ? `Answered by ${answered.join(' and ')}.`
+            : 'Only your router answered.'}
+        </p>
       ) : h.state === 'unavailable' ? (
         <p class="text-gray-500 dark:text-neutral-400">
           No answer reached this PC this time, so it couldn't tell. It tries again within the hour.

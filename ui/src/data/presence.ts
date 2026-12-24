@@ -4,11 +4,11 @@ import { MIN, dayIndex, fmtHour, lastWeek, midnight, usualHours } from './days.t
 import type { Dashboard } from './lib';
 
 /** Longer than this between scans means the PC was off or asleep: no joins or leaves are invented across it.
- *  Follows the scan interval in Settings (same rule as gap_ms in src-tauri/src/store/mod.rs). */
-export const gapFor = (scanMinutes: number) => Math.max(40, Math.floor((scanMinutes * 3) / 2) + 10) * MIN;
+ *  Follows the scan interval, the longest one in use that week (same rule as gap_ms in src-tauri/src/store/mod.rs). */
+const gapFor = (scanMinutes: number) => Math.max(40, Math.floor((scanMinutes * 3) / 2) + 10) * MIN;
 
 /** A device started ("join") or stopped ("leave") answering scans. `was`: how long it had been away (join)
- *  or connected (leave), when the change before it is in the scan history. */
+ *  or connected (leave), when the change before it is in the scan history and the PC was on ever since. */
 export interface FeedEvent {
   t: number;
   mac: string;
@@ -45,9 +45,9 @@ export function offGaps(p: Presence, from: number, to: number): [number, number]
   return out.filter(([a, z]) => z > a);
 }
 
-export function presence(data: Pick<Dashboard, 'scans' | 'devices' | 'settings'>): Presence {
+export function presence(data: Pick<Dashboard, 'scans' | 'devices' | 'settings' | 'slowestScanMinutes'>): Presence {
   const every = (data.settings?.scanMinutes || 15) * MIN,
-    GAP = gapFor(every / MIN);
+    GAP = gapFor(data.slowestScanMinutes);
   const scans = data.scans.map((s) => ({ t: s.t ?? 0, macs: new Set(s.macs) })).sort((a, b) => a.t - b.t);
   const n = scans.length;
   const present = new Map<string, boolean[]>();
@@ -76,7 +76,10 @@ export function presence(data: Pick<Dashboard, 'scans' | 'devices' | 'settings'>
   const events: FeedEvent[] = [];
   const lastChange = new Map<string, number>();
   for (let i = 1; i < n; i++) {
-    if (scans[i].t - scans[i - 1].t >= GAP) continue;
+    if (scans[i].t - scans[i - 1].t >= GAP) {
+      lastChange.clear(); // what happened while the PC was off is not known
+      continue;
+    }
     for (const [mac, p] of present) {
       const t = scans[i].t,
         prev = lastChange.get(mac);
@@ -138,7 +141,7 @@ export function deviceStats(mac: string, p: Presence): DeviceStats {
     daysOn.add(key);
     seen[h].add(key);
     const next = p.scans[i + 1];
-    online += next && next.t - s.t < p.gap ? Math.min(next.t - s.t, p.every) : p.every;
+    online += next && next.t - s.t < p.gap ? next.t - s.t : p.every;
   });
   const hours = seen.map((s, h) => (scanned[h].size ? s.size / scanned[h].size : 0));
   return { days: daysOn.size, online, hours, usual: usualText(hours) };

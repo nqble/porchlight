@@ -3,17 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useHomeWifi } from '../data/api';
 import { Help } from '../components/help';
 import { Icon } from '../components/icons';
-import {
-  DAY,
-  fmtDay,
-  gapFor,
-  fmtTime,
-  signalWord,
-  type Alert,
-  type Dashboard,
-  type Nearby,
-  type Wifi,
-} from '../data/lib';
+import { DAY, fmtDay, fmtTime, signalWord, type Alert, type Dashboard, type Nearby, type Wifi } from '../data/lib';
 import { lastWeek } from '../data/days';
 import { useTip } from '../components/tip';
 import { dnsAnswer } from '../data/status';
@@ -87,7 +77,9 @@ export function SafetyChecks({
           : data.dhcp.state === 'rogue'
             ? 'Another device hands them out'
             : data.dhcp.state === 'ok'
-              ? 'Only your router'
+              ? data.dhcp.servers.some((ip) => ip !== data.status.router)
+                ? 'Your router and devices marked as yours'
+                : 'Only your router'
               : data.dhcp.state === 'unavailable'
                 ? 'Not checked: no answer reached this PC'
                 : data.dhcp.state === 'error'
@@ -216,7 +208,7 @@ function useWidth<T extends HTMLElement>() {
   return [ref, w] as const;
 }
 
-export function WifiSignal({ w, scanMinutes }: { w: Wifi; scanMinutes: number }) {
+export function WifiSignal({ w, scanMinutes, gap }: { w: Wifi; scanMinutes: number; gap: number }) {
   const [ref, W] = useWidth<HTMLDivElement>();
   const tip = useTip();
   if (w.state === 'off' || w.state === 'unknown' || w.state === 'disabled')
@@ -259,7 +251,7 @@ export function WifiSignal({ w, scanMinutes }: { w: Wifi; scanMinutes: number })
       prev = null;
       continue;
     }
-    d += `${prev === null || p.t - prev > gapFor(scanMinutes) ? 'M' : 'L'}${x(p.t).toFixed(1)},${y(p.signal).toFixed(1)}`;
+    d += `${prev === null || p.t - prev > gap ? 'M' : 'L'}${x(p.t).toFixed(1)},${y(p.signal).toFixed(1)}`;
     prev = p.t;
   }
   const sameChannel = best ? w.nearby.filter((n) => !n.home && n.channel === best.channel).length : 0;

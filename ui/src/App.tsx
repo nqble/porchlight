@@ -54,7 +54,7 @@ function Dash({ data, stale }: { data: Dashboard; stale: boolean }) {
     const w = getCurrentWindow();
     setTimeout(() => w.show().then(() => w.setFocus()), 0);
   }, []);
-  const now = data.status.generated ?? Date.now();
+  const now = data.status.generated || Date.now(); // 0 before the first scan
   const [view, setViewState] = useState<View>(() => (urlOr('view') === 'advanced' ? 'advanced' : 'simple'));
   const [page, setPageState] = useState<Page>(() => PAGES.find((x) => x === urlOr('page')) ?? 'overview');
   const [openMac, setOpenMac] = useState<string | null>(null);
