@@ -18,12 +18,15 @@ export const BAR_H = 'h-10';
 
 export function TitleBar({
   data,
+  stale,
   view,
   onView,
   onSettings,
   onPill,
 }: {
   data: Dashboard;
+  /** The latest refresh failed, so `data` is from before it. */
+  stale: boolean;
   view: View;
   onView: (v: View) => void;
   onSettings: () => void;
@@ -41,7 +44,7 @@ export function TitleBar({
         <Logo class="pointer-events-none size-6" />
         <span data-tauri-drag-region>Porchlight</span>
       </div>
-      <Pill busy={busy} n={n} data={data} onClick={onPill} />
+      <Pill busy={busy} n={n} data={data} stale={stale} onClick={onPill} />
       <div data-tauri-drag-region class="min-w-4 flex-1" />
       <div class="flex items-center gap-2 pr-2.5">
         <Segmented view={view} onView={onView} />
@@ -73,12 +76,24 @@ export function TitleBar({
   );
 }
 
-function Pill({ busy, n, data, onClick }: { busy: boolean; n: number; data: Dashboard; onClick: () => void }) {
+function Pill({
+  busy,
+  n,
+  data,
+  stale,
+  onClick,
+}: {
+  busy: boolean;
+  n: number;
+  data: Dashboard;
+  stale: boolean;
+  onClick: () => void;
+}) {
   const t = data.status.generated;
-  const failed = !!data.status.scanError;
+  const failed = stale || !!data.status.scanError;
   const base =
     'ml-3.5 inline-flex min-w-0 items-center gap-2 self-center rounded-full border py-0.5 pr-3 pl-2.5 text-[12.5px] whitespace-nowrap';
-  if (n && !busy)
+  if (n && !busy && !stale)
     return (
       <button
         class={`${base} border-rose-200 bg-rose-50 font-medium text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70`}
@@ -99,11 +114,13 @@ function Pill({ busy, n, data, onClick }: { busy: boolean; n: number; data: Dash
       <span data-tauri-drag-region class="truncate">
         {busy
           ? `Scanning ${netName(data)}…`
-          : failed
-            ? "The last scan didn't work"
-            : t
-              ? `Watching ${netName(data)} · ${ago(t)}`
-              : `Watching ${netName(data)}`}
+          : stale
+            ? `Couldn't refresh${t ? ` · last check ${ago(t)}` : ''}`
+            : failed
+              ? "The last scan didn't work"
+              : t
+                ? `Watching ${netName(data)} · ${ago(t)}`
+                : `Watching ${netName(data)}`}
       </span>
     </span>
   );
