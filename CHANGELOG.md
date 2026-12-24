@@ -3,6 +3,22 @@
 Every release, newest first. An entry becomes the release's notes on GitHub, and the app shows them after the update:
 see [docs/RELEASING.md](docs/RELEASING.md#release-notes) for the format.
 
+## v1.0.1 — calmer alerts, truer charts
+
+### 🐛 Fixed
+
+- **No alert for going back to normal.** Turning a VPN on and off twice in a day no longer warns you the second time.
+- **No lost warnings.** If a warning about your router or internet provider can't be saved, Porchlight tries again at the next check.
+- **"… is mine" is about one device.** Warnings about other devices handing out addresses stay open.
+- **"What to do" always opens something,** also for a copy of your Wi-Fi or a device you removed.
+- **Honest times in the activity feed.** Hours when your PC was off no longer count as time a device was connected.
+- **Charts survive a new scan interval.** Scanning more often no longer makes the past week look as if your PC was off.
+- **A clean first start.** No "Invalid Date" or charts from 1970 before the first scan.
+- **Port forwards on more routers.** Some routers leave out a detail that Porchlight relied on to read them.
+- **The Router page names your own devices.** It no longer says only your router answered when a device you marked as yours did too.
+- **Wi-Fi listening shows its real state.** Turning it back on no longer says it is off until the next scan.
+- **No blank names.** A provider without a name says so, and Settings shows your Wi-Fi also when it is out of range.
+
 ## v1.0.0 — the first release
 
 Porchlight shows who is on your home Wi-Fi and tells you, in plain words, when something isn't right. Everything it learns stays on your PC.
