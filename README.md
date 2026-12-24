@@ -1,141 +1,157 @@
-<p align="center"><img src="assets/logo/logo.svg" width="104" alt="Porchlight logo: a house at night with its door lit"></p>
+<p align="center">
+  <img src="assets/logo/logo.svg" alt="" width="96" height="96">
+</p>
 
 <h1 align="center">Porchlight</h1>
 
-<p align="center"><b>Know who's on your home Wi-Fi, and hear about it when something isn't right.</b><br>
-A small, private Windows app that sits in the tray and explains itself in plain words.</p>
-
 <p align="center">
-  <a href="https://github.com/nqble/porchlight/actions/workflows/ci.yml"><img src="https://github.com/nqble/porchlight/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
-  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-4f46e5" alt="Windows 10 and 11">
-  <img src="https://img.shields.io/badge/accounts%20%26%20telemetry-none-0aac23" alt="No accounts, no telemetry">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4f46e5" alt="MIT license"></a>
+  <b>Know who's on your home Wi-Fi, and hear about it when something isn't right.</b> A small, private Windows app that
+  explains itself in plain words.
 </p>
 
 <p align="center">
-  <a href="#install">Install</a> ·
+  <a href="https://github.com/nqble/porchlight/releases/latest"><img src="https://img.shields.io/github/v/release/nqble/porchlight?style=flat-square" alt="Latest release"></a>
+  <a href="https://github.com/nqble/porchlight/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/nqble/porchlight/ci.yml?branch=main&label=checks&style=flat-square" alt="Checks on the main branch"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-blue?style=flat-square" alt="Windows 10 and 11">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/nqble/porchlight?style=flat-square" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/nqble/porchlight/releases/latest"><b>Download</b></a> ·
+  <a href="CHANGELOG.md">What's new</a> ·
   <a href="docs/USING.md">User guide</a> ·
-  <a href="docs/alerts/README.md">What the alerts mean</a> ·
-  <a href="PRIVACY.md">Privacy</a> ·
-  <a href="docs/README.md">All docs</a>
+  <a href="#privacy">Privacy</a> ·
+  <a href="#contributing">Contribute</a>
 </p>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/simple-dark.png">
-    <img src="docs/images/simple-light.png" width="760" alt="Porchlight's Simple view: two things need a look, a camera with a risky service open and a new phone. Below them, the devices that are home right now and three checks that passed.">
+    <img src="docs/images/simple-light.png" alt="The Simple view: two things need a look, a camera with a risky service open and a new phone. Below them, the devices that are home right now and three checks that passed" width="760">
   </picture>
-  <br><sub>The network in every screenshot is made up.</sub>
+  <br>
+  <sub>The network in every picture is made up.</sub>
 </p>
 
 ## Why Porchlight
 
 Your router knows which devices are on your Wi-Fi, but it rarely tells you when a new one joins, and almost never when
-something looks wrong. The tools that do were mostly made for people who run networks for a living.
+something looks wrong.
 
-Porchlight is for everyone else:
+- 💬 **Plain words.** Every alert says what happened, why it matters and what to do.
+- 🔕 **Quiet.** Each check learns what is normal on your network before it warns about anything.
+- 🔒 **Private.** No account, no cloud, no telemetry. What it learns about your home never leaves your PC.
+- 🪶 **Light.** The installer is about 3.6 MB. The app waits in the tray with about 15 MB of memory.
+- 🙌 **Nothing to set up.** No admin rights, no extra tools, and it opens with Windows.
 
-- **It speaks plainly.** Every alert says what happened, why it matters and what to do. The **?** beside it opens a
-  [page](docs/alerts/README.md) with the likely reasons, the harmless ones first.
-- **It stays quiet.** Each check learns what is normal on your network before it warns about anything.
-- **It keeps to itself.** No account, no cloud, no telemetry. What it learns about your home never leaves your PC.
-- **It's light.** A 3.5 MB installer, about 15 MB of memory in the tray, no admin rights, and nothing else to install.
+## Features
 
-## What it watches
+### Two views
 
-| | What you find out |
-|---|---|
-| **Your devices** | Who is on the network now, who is new, when each one is usually on, and, if you like, when someone's phone arrives home |
-| **Your router** | Whether [something is pretending to be it](docs/alerts/router-spoof.md), [handing out addresses](docs/alerts/dhcp-rogue.md) in its place, or has [changed its DNS](docs/alerts/router-dns-changed.md) |
-| **Open doors** | Devices with a [risky service](docs/alerts/risky-ports.md) such as Telnet, and [ports they open](docs/alerts/port-opened.md) on your router to the internet |
-| **Your Wi-Fi's name** | Whether [a copy of it](docs/alerts/rogue-wifi.md) is being broadcast nearby |
-| **Where this PC's traffic goes** | Changes to its [DNS servers](docs/alerts/dns-changed.md) and [hosts file](docs/alerts/hosts-changed.md), which malware uses to redirect websites |
-| **Your internet line** | [Outages](docs/alerts/outage.md) and response times, checked every minute |
-
-Two more checks need the internet, so they are **off until you turn them on**: a privacy check (your public address,
-your provider and who really answers your DNS lookups) and a speed test at a time and as often as you choose.
-
-## Two views
-
-**Simple** is what you see above: what needs a decision, who is home, and three checks. **Advanced** has everything else.
+**Simple**, above, shows what needs a decision, who is home and three checks. **Advanced** has a page for each part of
+your network.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
-  <img src="docs/images/overview-light.png" alt="The Advanced view's Overview page: four key numbers, the internet connection over the last 24 hours, eight safety checks and recent activity.">
+  <img src="docs/images/overview-light.png" alt="The Advanced view's Overview page: four key numbers, the internet connection over the last 24 hours, eight safety checks and recent activity">
 </picture>
 
-<details>
-<summary><b>More screenshots:</b> Devices and Internet</summary>
-<br>
+### Devices
+
+See who is on the network now, who is new and when each one is usually on. Give them names, and get a notification when
+someone's phone arrives home.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/devices-dark.png">
-  <img src="docs/images/devices-light.png" alt="The Devices page: a searchable list of every device with its status, a week of presence, address and first-seen date.">
+  <img src="docs/images/devices-light.png" alt="The Devices page: a searchable list of every device with its status, a week of presence, address and first-seen date">
 </picture>
-<br><br>
+
+### Safety checks
+
+Porchlight tells you when:
+
+- something is [pretending to be your router](docs/alerts/router-spoof.md), or
+  [handing out addresses](docs/alerts/dhcp-rogue.md) in its place;
+- your router's [DNS setting changed](docs/alerts/router-dns-changed.md);
+- a device has a [risky service](docs/alerts/risky-ports.md) such as Telnet, or
+  [opened a port](docs/alerts/port-opened.md) on your router to the internet;
+- [a copy of your Wi-Fi's name](docs/alerts/rogue-wifi.md) is being broadcast nearby;
+- this PC's [DNS servers](docs/alerts/dns-changed.md) or [hosts file](docs/alerts/hosts-changed.md) changed, which
+  malware does to redirect websites.
+
+The **?** beside an alert opens [its own page](docs/alerts/README.md) with the likely reasons, the harmless ones first.
+
+### Internet
+
+See [outages](docs/alerts/outage.md) and response times, checked every minute. Two more checks are off until you turn
+them on: a privacy check (your public address, your provider and who answers your DNS lookups) and a speed test, at the
+time and as often as you choose.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/internet-dark.png">
-  <img src="docs/images/internet-light.png" alt="The Internet page: response times, this week's outages, what the internet sees, and speed over time.">
+  <img src="docs/images/internet-light.png" alt="The Internet page: response times, this week's outages, what the internet sees, and speed over time">
 </picture>
-</details>
 
-## Is it for you?
+## Get started
 
-**Yes, if** you have a Windows PC at home that is on for much of the day, and you want to know who is on your network
-without becoming a network expert.
+1. **Download** the installer from [Releases](https://github.com/nqble/porchlight/releases/latest) and run it. It isn't
+   code-signed: if SmartScreen warns, click **More info → Run anyway**.
+2. **Open Porchlight.** It scans your network right away. What it finds this first time counts as known.
+3. **Look through the list once,** under **Advanced → Devices**, for anything you don't recognize.
+4. **Close the window.** Porchlight keeps watching from the tray.
 
-**Probably not, if** you need one of these:
+You need Windows 10 or 11 (64-bit). New versions install in one click. [Using Porchlight](docs/USING.md) has the rest.
 
-- **Blocking.** Porchlight watches and warns. It can't block a device or change your router.
-- **Round-the-clock coverage from a laptop.** It only watches while the PC is on and at home.
-- **Protection for the PC itself.** It isn't an antivirus or a firewall.
-- **A view of every network in the house.** Devices on a guest Wi-Fi are usually kept apart and don't show up.
+**Is it for you?** It works best on a PC at home that is on for much of the day. What it doesn't do:
 
-## Install
+- **Block devices.** It watches and warns, but can't put a device off your Wi-Fi or change your router.
+- **Watch while the PC is off,** asleep or away from home.
+- **Protect the PC itself.** It isn't an antivirus or a firewall.
+- **See every network in the house.** Devices on a guest Wi-Fi are usually kept apart and don't show up.
 
-You need Windows 10 or 11 (64-bit). Download `Porchlight_…_x64-setup.exe` from the
-[newest release](https://github.com/nqble/porchlight/releases/latest) and run it. It isn't code-signed, so Windows may
-warn you the first time: choose **More info**, then **Run anyway**.
+SmartScreen's warning only means the download isn't signed. An **antivirus detection** is different: don't override it;
+[open an issue](https://github.com/nqble/porchlight/issues) with the detection's name.
 
-Porchlight scans as soon as it starts, and opens with Windows from then on; you can turn that off in Settings.
-[Using Porchlight](docs/USING.md) walks you through the first day.
+## Privacy
 
-### Build it yourself
+- No account, no analytics, no telemetry. Porchlight keeps what it learns on your PC.
+- Out of the box it contacts the internet for two things: **a ping every minute** to time your connection, and **one
+  question a day to GitHub** about a newer version, which can be turned off. Neither says anything about your network.
+- Only one folder of the code may use the network, and an automatic check on every change keeps it that way.
 
-You need:
+[PRIVACY.md](PRIVACY.md) lists every request the app can make, and to whom.
 
-- [Rust](https://rustup.rs) (stable). Its installer also offers the Microsoft C++ build tools it needs.
-- [Node.js](https://nodejs.org) 22.18 or newer.
-- The WebView2 runtime, which Windows 11 already has.
+## Building from source
+
+You need Windows 10/11, [Rust](https://rustup.rs) (stable) with the Microsoft C++ build tools its installer offers, and
+[Node.js](https://nodejs.org) 22.18 or newer.
 
 ```powershell
 git clone https://github.com/nqble/porchlight.git
 cd porchlight
 npm ci
-npm run build
+npm run dev           # run it, with live reload of the window
+npm run vite          # only the window, in a browser, with a made-up network (no Rust needed)
+npm test              # Rust and window tests, and the privacy check
+npm run check:types   # type-check the window's code
+npm run format        # format the code (Prettier + rustfmt); CI checks it
+npm run build         # installer in src-tauri/target/release/bundle/nsis/
 ```
 
-The installer is then in `src-tauri\target\release\bundle\nsis\`.
-
-## Private by design
-
-Out of the box, Porchlight contacts the internet for two things: a ping every minute to time your connection, and one
-question a day to GitHub about a newer version. Neither says anything about your network.
-
-That is more than a promise. Only one folder of the code is allowed to use the network, and an automatic check runs on
-every change to keep it that way. [PRIVACY.md](PRIVACY.md) lists every request the app can make, and to whom.
+Built with [Tauri](https://tauri.app) (Rust + Windows' own web view), [Preact](https://preactjs.com) with TypeScript,
+[Tailwind CSS](https://tailwindcss.com), [TanStack Query](https://tanstack.com/query) and
+[tauri-specta](https://github.com/specta-rs/tauri-specta).
 
 ## Contributing
 
-Bug reports and ideas are welcome as [issues](https://github.com/nqble/porchlight/issues). For code, start with
-[CONTRIBUTING.md](CONTRIBUTING.md) and the [map of the code](docs/ARCHITECTURE.md). You can try the window in a browser,
-with a made-up network and no Rust, using `npm run vite`.
+Contributions are welcome. Porchlight is young and worked on in spare time, so expect a rough edge on networks it hasn't
+met, and please [report it](https://github.com/nqble/porchlight/issues). For anything big, open an issue first. Start with
+[CONTRIBUTING.md](CONTRIBUTING.md). Where every file lives: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Choices already
+made: [docs/decisions/](docs/decisions/README.md). Everything else: [docs/](docs/README.md).
 
 Found a security problem? Please [report it privately](SECURITY.md).
 
-## Status and license
+## License
 
-Porchlight is young: a personal project that grew up, shared as it is and worked on in spare time. It does well on the
-networks it was built on, so expect a rough edge on others, and please report it.
-
-[MIT license](LICENSE). Built with [Tauri](https://tauri.app), Rust and [Preact](https://preactjs.com). Device makers come
-from the IEEE's public registry. Porchlight isn't connected to Ookla, Mullvad or any other service it can contact.
+[MIT](LICENSE). Third-party components keep their own licenses. Device makers come from the IEEE's public registry.
+Porchlight isn't connected to Ookla, Mullvad or any other service it can contact.
