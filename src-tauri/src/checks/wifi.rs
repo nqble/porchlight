@@ -138,6 +138,17 @@ pub(crate) async fn wifi_check(app: &AppHandle, t: i64) {
     let _ = s.set("wifi-checked", &t.to_string()).await;
 }
 
+/// The "Listen for nearby Wi-Fi" switch in Settings was saved.
+pub(crate) async fn set_listening(s: &store::Store, on: bool) -> Result<(), String> {
+    if !on {
+        return s.set("wifi-state", "disabled").await;
+    }
+    if s.get("wifi-state").await?.as_deref() == Some("disabled") {
+        s.remove("wifi-state").await?; // not checked yet: the next scan listens
+    }
+    Ok(())
+}
+
 pub(crate) async fn wifi_view(s: &store::Store) -> Result<Wifi, String> {
     Ok(Wifi {
         state: s.get("wifi-state").await?.unwrap_or_else(|| "unknown".into()),
@@ -151,4 +162,24 @@ pub(crate) async fn wifi_view(s: &store::Store) -> Result<Wifi, String> {
         history: s.wifi_history(now_ms() - 7 * 24 * 3600 * 1000).await?,
         checked: s.get("wifi-checked").await?.and_then(|v| v.parse::<f64>().ok()),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn turning_listening_on_again_no_longer_says_it_is_off() {
+        tauri::async_runtime::block_on(async {
+            let s = store::temp_store("listen").await;
+            set_listening(&s, false).await.unwrap();
+            assert_eq!(wifi_view(&s).await.unwrap().state, "disabled");
+            set_listening(&s, true).await.unwrap();
+            assert_eq!(wifi_view(&s).await.unwrap().state, "unknown", "until the next scan");
+            // any other setting saved later leaves the last result alone
+            s.set("wifi-state", "ok").await.unwrap();
+            set_listening(&s, true).await.unwrap();
+            assert_eq!(wifi_view(&s).await.unwrap().state, "ok");
+        });
+    }
 }

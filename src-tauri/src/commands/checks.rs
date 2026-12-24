@@ -2,8 +2,7 @@
 
 use crate::checks::devices::run_scan;
 use crate::checks::internet::{online_checks, speed_test};
-use crate::checks::router_network::kv_json;
-use crate::checks::router_network::router_network_now;
+use crate::checks::router_network::{accepted_dhcp, kv_json, router_network_now, who_at};
 use crate::tray::update_tray;
 use crate::AppState;
 use crate::{debug, model};
@@ -30,18 +29,12 @@ pub async fn check_router_network(app: AppHandle) -> Result<(), String> {
 pub async fn accept_dhcp_server(app: AppHandle, state: State<'_, AppState>, ip: String) -> Result<(), String> {
     let ip: Ipv4Addr = ip.parse().map_err(|_| "That isn't an address.".to_string())?;
     let s = &state.store;
-    let mut ok: std::collections::BTreeSet<String> = s
-        .get("dhcp-accepted")
-        .await?
-        .unwrap_or_default()
-        .split(',')
-        .filter(|x| !x.is_empty())
-        .map(String::from)
-        .collect();
+    let mut ok = accepted_dhcp(s).await?;
     ok.insert(ip.to_string());
     s.set("dhcp-accepted", &ok.iter().cloned().collect::<Vec<_>>().join(","))
         .await?;
-    s.dismiss_kind("dhcp-rogue").await?;
+    let (mac, _) = who_at(&s.devices().await?, &ip.to_string());
+    s.dismiss_about("dhcp-rogue", &mac).await?;
     let router = s.status().await.map(|st| st.router).unwrap_or_default();
     if let Some(mut v) = kv_json::<model::Dhcp>(s, "dhcp").await {
         if v.state == "rogue" && v.servers.iter().all(|x| ok.contains(x) || *x == router) {

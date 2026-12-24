@@ -169,6 +169,8 @@ export type Dashboard_Deserialize = {
 	/**  When the running speed test started (ms), if one is running now. */
 	speedStarted?: number | null,
 	settings: Settings_Deserialize,
+	/**  The longest scan interval in use in the last 7 days (minutes): scans this far apart are not a gap. */
+	slowestScanMinutes: number,
 	version: string,
 	/**  A newer version found by the last update check, until it is installed. */
 	update?: UpdateInfo | null,
@@ -202,6 +204,8 @@ export type Dashboard_Serialize = {
 	/**  When the running speed test started (ms), if one is running now. */
 	speedStarted: number | null,
 	settings: Settings_Serialize,
+	/**  The longest scan interval in use in the last 7 days (minutes): scans this far apart are not a gap. */
+	slowestScanMinutes: number,
 	version: string,
 	/**  A newer version found by the last update check, until it is installed. */
 	update: UpdateInfo | null,
@@ -314,6 +318,8 @@ export type Dhcp_Deserialize = {
 	dns?: string[],
 	/**  Where this PC itself got its address. */
 	pcServer?: string | null,
+	/**  Devices you said hand out addresses on purpose ("… is mine"). Filled in for the window. */
+	accepted?: string[],
 };
 
 /**
@@ -330,6 +336,8 @@ export type Dhcp_Serialize = {
 	dns: string[],
 	/**  Where this PC itself got its address. */
 	pcServer: string | null,
+	/**  Devices you said hand out addresses on purpose ("… is mine"). Filled in for the window. */
+	accepted: string[],
 };
 
 export type DnsServer = {

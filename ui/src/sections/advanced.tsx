@@ -116,7 +116,7 @@ function Content({
   onPage: (page: Page) => void;
   onOpen: (mac: string) => void;
 }) {
-  const now = data.status.generated ?? Date.now();
+  const now = data.status.generated || Date.now(); // 0 before the first scan
   const devices = data.devices;
   const online = devices.filter((d) => p.onlineNow(d.mac));
   const h = data.health;
@@ -146,7 +146,11 @@ function Content({
         </section>
         <SectionHead
           title="History"
-          note={`${devices.length} devices since ${fmtDate(Math.min(...devices.map((d) => d.firstSeen ?? now)))}`}
+          note={
+            devices.length
+              ? `${devices.length} devices since ${fmtDate(Math.min(...devices.map((d) => d.firstSeen ?? now)))}`
+              : undefined
+          }
         />
         <div class={`${card} mb-4 p-5`}>
           <History daily={data.daily} />
@@ -173,7 +177,7 @@ function Content({
         />
         <div class="grid grid-cols-[minmax(0,1fr)_340px] gap-6 max-[1100px]:grid-cols-1">
           <div class={`${card} p-5`}>
-            <WifiSignal w={data.wifi} scanMinutes={data.settings.scanMinutes || 15} />
+            <WifiSignal w={data.wifi} scanMinutes={data.settings.scanMinutes || 15} gap={p.gap} />
           </div>
           <div class={`${card} self-start overflow-hidden`}>
             <div class="border-b border-gray-100 px-5 py-3 text-sm font-semibold dark:border-neutral-800">

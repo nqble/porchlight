@@ -162,38 +162,37 @@ pub(crate) async fn router_guard(app: &AppHandle, t: i64, router: Ipv4Addr, foun
             notify(app, "Something is pretending to be your router", &body);
         }
     }
-    let key = format!("{rip}|{rmac}");
-    match state.store.get("router-id").await.ok().flatten() {
-        Some(old) if old != key => {
-            if let Some((oip, omac)) = old.split_once('|') {
-                if oip == rip {
-                    let body = format!(
-                        "Your router's hardware address changed from {omac} to {rmac}. That's expected if you got a new router \
-                         or your internet provider replaced it. If not, a device may be impersonating it."
-                    );
-                    if state
-                        .store
-                        .add_alert(
-                            t,
-                            "router-changed",
-                            Some(&rmac),
-                            "Your router's identity changed",
-                            &body,
-                        )
-                        .await
-                        .unwrap_or(false)
-                    {
-                        notify(app, "Your router's identity changed", &body);
-                    }
-                }
-            }
-            let _ = state.store.set("router-id", &key).await;
-        }
-        None => {
-            let _ = state.store.set("router-id", &key).await;
-        }
-        _ => {}
+    if let Some(body) = identity_change(&state.store, t, &rip, &rmac).await {
+        notify(app, IDENTITY_TITLE, &body);
     }
+}
+
+const IDENTITY_TITLE: &str = "Your router's identity changed";
+
+/// Compares the router with the one saved, and saves an alert when it has the same address but other hardware. Returns
+/// the alert's text when there is a new one to notify. When the database can't be read or written, the saved router
+/// stays, so the change is reported at the next scan.
+async fn identity_change(store: &store::Store, t: i64, rip: &str, rmac: &str) -> Option<String> {
+    let old = store.get("router-id").await.ok()?;
+    let key = format!("{rip}|{rmac}");
+    if old.as_ref() == Some(&key) {
+        return None;
+    }
+    let mut new = None;
+    let before = old.as_deref().and_then(|o| o.split_once('|'));
+    if let Some((_, omac)) = before.filter(|(oip, _)| *oip == rip) {
+        let body = format!(
+            "Your router's hardware address changed from {omac} to {rmac}. That's expected if you got a new router \
+             or your internet provider replaced it. If not, a device may be impersonating it."
+        );
+        let saved = store
+            .add_alert(t, "router-changed", Some(rmac), IDENTITY_TITLE, &body)
+            .await
+            .ok()?;
+        new = saved.then_some(body);
+    }
+    let _ = store.set("router-id", &key).await;
+    new
 }
 
 /// Arrival alerts for watched devices, and the unusual-hour check, for devices that just came back.
@@ -285,4 +284,24 @@ pub(crate) async fn check_device_ports(app: &AppHandle, d: &Device) -> Result<Ve
         update_tray(app, &state.store.status().await.unwrap_or_default()).await;
     }
     Ok(ports)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The most serious alert there is: when the database is busy at that moment, it is raised at the next scan.
+    #[test]
+    fn a_router_change_that_could_not_be_saved_is_reported_later() {
+        tauri::async_runtime::block_on(async {
+            let s = store::temp_store("router-id").await;
+            let router = "192.168.1.1";
+            assert!(identity_change(&s, 1, router, "AA").await.is_none(), "learned");
+            s.break_alerts(true).await;
+            assert!(identity_change(&s, 2, router, "BB").await.is_none());
+            s.break_alerts(false).await;
+            assert!(identity_change(&s, 3, router, "BB").await.is_some(), "reported now");
+            assert!(identity_change(&s, 4, router, "BB").await.is_none(), "once");
+        });
+    }
 }

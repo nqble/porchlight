@@ -6,6 +6,7 @@ use crate::notify::{device_label, notify};
 use crate::{debug, model, store};
 use crate::{now_ms, AppState};
 use model::{Device, PortMap};
+use std::collections::BTreeSet;
 use std::net::Ipv4Addr;
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
@@ -144,7 +145,7 @@ pub(crate) async fn upnp_check(app: &AppHandle, t: i64, my_ip: Ipv4Addr, router:
             let _ = s.set("upnp", &serde_json::to_string(&v).unwrap_or_default()).await;
             return v; // couldn't read what was seen before: compare next time instead of learning blindly
         };
-        let mut all: std::collections::BTreeSet<String> = known
+        let mut all: BTreeSet<String> = known
             .as_deref()
             .unwrap_or("")
             .lines()
@@ -185,6 +186,12 @@ pub(crate) async fn upnp_check(app: &AppHandle, t: i64, my_ip: Ipv4Addr, router:
     v
 }
 
+/// The addresses of devices you said hand out addresses on purpose.
+pub(crate) async fn accepted_dhcp(s: &store::Store) -> Result<BTreeSet<String>, String> {
+    let list = s.get("dhcp-accepted").await?.unwrap_or_default();
+    Ok(list.split(',').filter(|x| !x.is_empty()).map(String::from).collect())
+}
+
 /// Address handout (DHCP): this PC's own address source after every scan, and a request on the network at most
 /// once an hour (only the router should answer). Also watches the DNS servers the router hands out, which an
 /// attacker who gets into a router changes to redirect websites.
@@ -195,10 +202,10 @@ pub(crate) async fn dhcp_check(app: &AppHandle, t: i64, info: &scan::NetInfo, fo
     let (router, rs) = (info.router, info.router.to_string());
     let mut v = prev.clone();
     // devices you said hand out addresses on purpose (a Pi-hole, a NAS)
-    let Ok(accepted) = s.get("dhcp-accepted").await.map(|a| a.unwrap_or_default()) else {
+    let Ok(accepted) = accepted_dhcp(s).await else {
         return prev;
     };
-    let mine = |a: Ipv4Addr| a == router || accepted.split(',').any(|x| x == a.to_string());
+    let mine = |a: Ipv4Addr| a == router || accepted.contains(&a.to_string());
     // Windows reports 255.255.255.255 when the address didn't come from a server (a fallback setting)
     let real = |a: &Ipv4Addr| !a.is_broadcast() && !a.is_unspecified();
     v.pc_server = info.dhcp_server.filter(real).map(|a| a.to_string());

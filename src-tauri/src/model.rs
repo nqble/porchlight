@@ -192,6 +192,8 @@ pub struct Dashboard {
     /// When the running speed test started (ms), if one is running now.
     pub speed_started: Option<f64>,
     pub settings: Settings,
+    /// The longest scan interval in use in the last 7 days (minutes): scans this far apart are not a gap.
+    pub slowest_scan_minutes: u32,
     pub version: String,
     /// A newer version found by the last update check, until it is installed.
     pub update: Option<UpdateInfo>,
@@ -331,6 +333,8 @@ pub struct Dhcp {
     pub dns: Vec<String>,
     /// Where this PC itself got its address.
     pub pc_server: Option<String>,
+    /// Devices you said hand out addresses on purpose ("… is mine"). Filled in for the window.
+    pub accepted: Vec<String>,
 }
 
 /// What the internet sees: your public address, provider, and which DNS servers really answer your lookups.

@@ -1,7 +1,7 @@
 //! The one command that returns everything the dashboard shows.
 
 use crate::checks::internet::{merge_speed, online_view};
-use crate::checks::router_network::kv_json;
+use crate::checks::router_network::{accepted_dhcp, kv_json};
 use crate::checks::wifi::wifi_view;
 use crate::model;
 use crate::network::probe;
@@ -15,6 +15,7 @@ use tauri_plugin_autostart::ManagerExt;
 #[tauri::command]
 pub async fn get_dashboard(app: AppHandle, state: State<'_, AppState>) -> Result<Dashboard, String> {
     trace("get_dashboard start");
+    let settings = state.settings.lock().unwrap().clone();
     let d = Dashboard {
         status: state.store.status().await?,
         devices: state.store.devices().await?,
@@ -50,12 +51,15 @@ pub async fn get_dashboard(app: AppHandle, state: State<'_, AppState>) -> Result
                 state: "unchecked".into(),
                 ..Default::default()
             }),
-        dhcp: kv_json::<model::Dhcp>(&state.store, "dhcp")
-            .await
-            .unwrap_or_else(|| model::Dhcp {
-                state: "unchecked".into(),
-                ..Default::default()
-            }),
+        dhcp: model::Dhcp {
+            accepted: accepted_dhcp(&state.store).await?.into_iter().collect(),
+            ..kv_json::<model::Dhcp>(&state.store, "dhcp")
+                .await
+                .unwrap_or_else(|| model::Dhcp {
+                    state: "unchecked".into(),
+                    ..Default::default()
+                })
+        },
         speed: merge_speed(
             state
                 .store
@@ -64,7 +68,8 @@ pub async fn get_dashboard(app: AppHandle, state: State<'_, AppState>) -> Result
                 .and_then(|j| serde_json::from_str(&j).ok())
                 .unwrap_or_default(),
         ),
-        settings: state.settings.lock().unwrap().clone(),
+        slowest_scan_minutes: state.store.slowest_scans(now_ms(), settings.scan_minutes).await?,
+        settings,
         version: app.package_info().version.to_string(),
         update: state.update.lock().unwrap().clone(),
         notes_due: state.notes_due.load(Ordering::Relaxed),

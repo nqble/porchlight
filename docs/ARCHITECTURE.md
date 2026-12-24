@@ -112,8 +112,9 @@ porchlight/
         │                   health, wifi, settings, release-notes, developer
         ├── components/     shared pieces: titlebar (the window's own title bar), help (the "?" next to alerts), ui
         │                   (cards, banners, tiles), charts, icons, logo, tip (tooltip)
-        └── data/           api.ts (queries over the commands), bindings.ts (generated), lib.ts (types, formatting,
-                            presence), days.ts (calendar days and usual hours), status.ts (what needs a look),
+        └── data/           api.ts (queries over the commands), bindings.ts (generated), lib.ts (types, formatting),
+                            presence.ts (when each device was on), days.ts (calendar days and usual hours), status.ts
+                            (what needs a look), alert-target.ts (where "What to do" leads),
                             dev-mock.ts + sample-network.ts (the browser preview's made-up network)
 ```
 

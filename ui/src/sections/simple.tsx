@@ -20,25 +20,12 @@ import {
   type Device,
   type Presence,
 } from '../data/lib';
+import { alertTarget } from '../data/alert-target';
 import { alertOpen, needsLook, netName, newDevices, openAlerts, thingsText } from '../data/status';
 import type { Page } from './advanced';
 
 /** A device on for longer than this reads "Always on" instead of "Since 8:02 AM". */
 const ALWAYS_ON_AFTER = 20 * 60 * 60_000;
-
-/** The Advanced page that explains an alert, when it is not about one device. */
-const PAGE_FOR: Record<string, Page> = {
-  'router-changed': 'router',
-  'router-spoof': 'router',
-  'port-opened': 'router',
-  'dhcp-rogue': 'router',
-  'router-dns-changed': 'router',
-  'rogue-wifi': 'wifi',
-  'dns-changed': 'internet',
-  'dns-leak': 'internet',
-  'hosts-changed': 'internet',
-  'isp-changed': 'internet',
-};
 
 export function SimpleView({
   data,
@@ -90,7 +77,7 @@ export function SimpleView({
             />
           )}
           {openAlerts(data).map((a) => (
-            <AlertItem key={a.id} a={a} onOpen={onOpen} onAdvanced={onAdvanced} />
+            <AlertItem key={a.id} a={a} devices={data.devices} onOpen={onOpen} onAdvanced={onAdvanced} />
           ))}
           {newDevices(data).map((d) => (
             <NewDevice key={d.mac} d={d} />
@@ -159,15 +146,21 @@ const ghost =
 
 function AlertItem({
   a,
+  devices,
   onOpen,
   onAdvanced,
 }: {
   a: Alert;
+  devices: Device[];
   onOpen: (mac: string) => void;
   onAdvanced: (page: Page) => void;
 }) {
   const dismiss = useDismiss();
-  const more = () => (a.mac ? onOpen(a.mac) : onAdvanced(PAGE_FOR[a.kind] ?? 'alerts'));
+  const more = () => {
+    const to = alertTarget(a, devices);
+    if ('mac' in to) onOpen(to.mac);
+    else onAdvanced(to.page);
+  };
   return (
     <Item tone="bad" icon="warn" help={a.kind} title={a.title} text={a.body}>
       <button class={primary} onClick={more}>
@@ -213,7 +206,7 @@ function NewDevice({ d }: { d: Device }) {
 
 // ---------- home right now ----------
 function Home({ data, p, onOpen }: { data: Dashboard; p: Presence; onOpen: (mac: string) => void }) {
-  const now = data.status.generated ?? Date.now();
+  const now = data.status.generated || Date.now(); // 0 before the first scan
   const people = data.devices.filter((d) => d.mac !== 'THIS-PC' && kind(d)[0] !== 'router');
   const on = people.filter((d) => p.onlineNow(d.mac)).sort((a, b) => label(a).localeCompare(label(b)));
   const left = people
