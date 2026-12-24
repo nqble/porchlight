@@ -6,8 +6,6 @@ import { useCheckPorts, useForget, useIpHistory, useMarkKnown, useWatch } from '
 import { Help } from '../components/help';
 import { Icon } from '../components/icons';
 import {
-  DAY,
-  HOUR,
   MIN,
   ago,
   offGaps,
@@ -23,6 +21,7 @@ import {
   type Device,
   type Presence,
 } from '../data/lib';
+import { clockShare, lastWeek, type Day } from '../data/days';
 import { useTip } from '../components/tip';
 import { errText } from './internet';
 
@@ -278,14 +277,12 @@ function HourProfile({ hours }: { hours: number[] }) {
 function Week({ mac, p, now }: { mac: string; p: Presence; now: number }) {
   const tip = useTip();
   const on = p.present.get(mac) ?? [];
-  const start = new Date(now - 6 * DAY);
-  start.setHours(0, 0, 0, 0);
   const W = 390,
     LW = 34,
     RW = W - LW,
     RH = 16;
-  const x = (t: number, day: number) => LW + ((t - day) / DAY) * RW;
-  const rows = Array.from({ length: 7 }, (_, i) => start.getTime() + i * DAY);
+  const x = (t: number, day: Day) => LW + clockShare(t, day) * RW;
+  const rows = lastWeek(now);
   const segs: [number, number][] = [];
   let s0: number | null = null;
   p.scans.forEach((s, i) => {
@@ -298,7 +295,7 @@ function Week({ mac, p, now }: { mac: string; p: Presence; now: number }) {
   });
   // the last stretch ends one scan after the last scan: after that the PC was off and nothing is known
   if (s0 !== null) segs.push([s0, Math.min(p.scans[p.scans.length - 1].t + p.every, now)]);
-  const off = offGaps(p, start.getTime(), now);
+  const off = offGaps(p, rows[0].start, now);
   return (
     <svg
       viewBox={`0 0 ${W} ${7 * RH + 16}`}
@@ -314,7 +311,7 @@ function Week({ mac, p, now }: { mac: string; p: Presence; now: number }) {
       {rows.map((day, r) => (
         <g>
           <text x={0} y={r * RH + 11} class="fill-gray-500 text-[10px] dark:fill-neutral-400">
-            {new Date(day).toLocaleDateString([], { weekday: 'short' })}
+            {new Date(day.start).toLocaleDateString([], { weekday: 'short' })}
           </text>
           <rect
             x={LW}
@@ -325,10 +322,10 @@ function Week({ mac, p, now }: { mac: string; p: Presence; now: number }) {
             class="fill-gray-100 dark:fill-neutral-800/70"
           />
           {off
-            .filter(([a, z]) => z > day && a < day + DAY)
+            .filter(([a, z]) => z > day.start && a < day.end)
             .map(([a, z]) => {
-              const x1 = x(Math.max(a, day), day),
-                x2 = x(Math.min(z, day + DAY), day);
+              const x1 = x(a, day),
+                x2 = x(z, day);
               return (
                 <rect
                   x={x1}
@@ -351,10 +348,10 @@ function Week({ mac, p, now }: { mac: string; p: Presence; now: number }) {
               );
             })}
           {segs
-            .filter(([a, z]) => z > day && a < day + DAY)
+            .filter(([a, z]) => z > day.start && a < day.end)
             .map(([a, z]) => {
-              const x1 = x(Math.max(a, day), day),
-                x2 = Math.max(x(Math.min(z, day + DAY), day), x1 + 2);
+              const x1 = x(a, day),
+                x2 = Math.max(x(z, day), x1 + 2);
               return (
                 <rect
                   x={x1}
@@ -378,7 +375,7 @@ function Week({ mac, p, now }: { mac: string; p: Presence; now: number }) {
         </g>
       ))}
       {[0, 6, 12, 18].map((h) => (
-        <text x={LW + ((h * HOUR) / DAY) * RW} y={7 * RH + 13} class="fill-gray-500 text-[10px] dark:fill-neutral-400">
+        <text x={LW + (h / 24) * RW} y={7 * RH + 13} class="fill-gray-500 text-[10px] dark:fill-neutral-400">
           {fmtHour(h)}
         </text>
       ))}

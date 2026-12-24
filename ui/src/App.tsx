@@ -26,10 +26,11 @@ export function App() {
   }, []);
 
   if (q.isPending) return <Message>Loading…</Message>;
-  if (q.isError) return <Message error>Could not read the data: {String(q.error)}</Message>;
+  // a failed refresh keeps the last data on screen (the title bar says so); only without any is the error all there is
+  if (!q.data) return <Message error>Could not read the data: {String(q.error)}</Message>;
   return (
     <TipProvider>
-      <Dash data={q.data} />
+      <Dash data={q.data} stale={q.isError} />
     </TipProvider>
   );
 }
@@ -44,7 +45,7 @@ function Message({ children, error }: { children: ComponentChildren; error?: boo
 
 const urlOr = (key: string) => new URLSearchParams(location.search).get(key) ?? localStorage.getItem(key);
 
-function Dash({ data }: { data: Dashboard }) {
+function Dash({ data, stale }: { data: Dashboard; stale: boolean }) {
   const p = useMemo(() => presence(data), [data]);
   // The window starts hidden (no white flash) with the theme's background. Show it as soon as the dashboard
   // has rendered. (Not requestAnimationFrame: a hidden window hardly runs frames, which delayed this ~1.7 s.)
@@ -82,6 +83,7 @@ function Dash({ data }: { data: Dashboard }) {
     <div class="flex h-screen flex-col">
       <TitleBar
         data={data}
+        stale={stale}
         view={view}
         onView={setView}
         onSettings={() => setSettings(true)}

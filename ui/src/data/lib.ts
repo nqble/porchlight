@@ -1,5 +1,6 @@
 // Shared types and helpers for the window: the dashboard's data shapes (from bindings.ts), time formatting,
 // device names and kinds, and presence (when each device was on, worked out from the scans).
+import { dayIndex, lastWeek, midnight, usualHours } from './days';
 import type {
   DayStat,
   Dashboard_Serialize as RawDashboard,
@@ -128,7 +129,7 @@ export const fmtDate = (t: number) => new Date(t).toLocaleDateString([], { month
 export function fmtDay(t: number) {
   const d = new Date(t).toDateString();
   if (d === new Date().toDateString()) return 'Today';
-  if (d === new Date(Date.now() - DAY).toDateString()) return 'Yesterday';
+  if (d === new Date(midnight(Date.now(), -1)).toDateString()) return 'Yesterday';
   return new Date(t).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
 }
 export function ago(t: number) {
@@ -293,16 +294,24 @@ export interface DeviceStats {
   usual: string | null;
 }
 
+function usualText(hours: number[]) {
+  const run = usualHours(hours);
+  if (!run) return null;
+  const [from, to] = run;
+  // one hour short of the whole day is still "all day"
+  if (to - from === 24 || (to + 1) % 24 === from) return 'All day';
+  return `${fmtHour(from)} – ${fmtHour(to)}`;
+}
+
 export function deviceStats(mac: string, p: Presence): DeviceStats {
   const on = p.present.get(mac) ?? [];
   const daysOn = new Set<string>(),
     seen: Set<string>[] = Array.from({ length: 24 }, () => new Set()),
     scanned: Set<string>[] = Array.from({ length: 24 }, () => new Set());
   let online = 0;
-  const weekStart = new Date(Date.now() - 6 * DAY);
-  weekStart.setHours(0, 0, 0, 0);
+  const weekStart = midnight(Date.now(), -6);
   p.scans.forEach((s, i) => {
-    if (s.t < weekStart.getTime()) return; // this week = today and the 6 days before
+    if (s.t < weekStart) return; // this week = today and the 6 days before
     const d = new Date(s.t),
       key = d.toDateString(),
       h = d.getHours();
@@ -314,32 +323,19 @@ export function deviceStats(mac: string, p: Presence): DeviceStats {
     online += next && next.t - s.t < p.gap ? Math.min(next.t - s.t, p.every) : p.every;
   });
   const hours = seen.map((s, h) => (scanned[h].size ? s.size / scanned[h].size : 0));
-  // longest run of hours it is on at least half the days
-  let best: [number, number] | null = null,
-    start = -1;
-  for (let h = 0; h <= 24; h++) {
-    if (h < 24 && hours[h] >= 0.5) {
-      if (start < 0) start = h;
-    } else if (start >= 0) {
-      if (!best || h - start > best[1] - best[0]) best = [start, h];
-      start = -1;
-    }
-  }
-  const usual = !best ? null : best[1] - best[0] >= 23 ? 'All day' : `${fmtHour(best[0])} – ${fmtHour(best[1] % 24)}`;
-  return { days: daysOn.size, online, hours, usual };
+  return { days: daysOn.size, online, hours, usual: usualText(hours) };
 }
 
 /** For each of the last 7 days (oldest first): the share of that day's scans the device answered, or null when
  *  the PC made no scans that day. Drawn as the small bars in the device list. */
 export function weekStrip(mac: string, p: Presence): (number | null)[] {
   const on = p.present.get(mac) ?? [];
-  const start = new Date(Date.now() - 6 * DAY);
-  start.setHours(0, 0, 0, 0);
+  const week = lastWeek(Date.now());
   const scans = Array(7).fill(0),
     seen = Array(7).fill(0);
   p.scans.forEach((s, i) => {
-    const day = Math.floor((s.t - start.getTime()) / DAY);
-    if (day < 0 || day > 6) return;
+    const day = dayIndex(s.t, week);
+    if (day < 0) return;
     scans[day]++;
     if (on[i]) seen[day]++;
   });
