@@ -12,7 +12,7 @@ and your habits disagree, this file wins. When it is unclear, ask (an issue, bef
 npm ci                 # once
 npm run dev            # the app, with the window reloading as you edit
 npm run vite           # only the window, in a browser, with a made-up network (http://localhost:1420)
-npm test               # Rust tests and the privacy check
+npm test               # Rust tests, window tests (ui/tests/) and the privacy check
 npm run lint           # clippy, warnings are errors
 npm run check:types    # TypeScript
 npm run check:format   # Prettier and rustfmt (fix with npm run format)

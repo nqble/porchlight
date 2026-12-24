@@ -99,7 +99,7 @@ without becoming a network expert.
 You need Windows 10 or 11 and:
 
 - [Rust](https://rustup.rs) (stable). Its installer also offers the Microsoft C++ build tools it needs.
-- [Node.js](https://nodejs.org) 20 or newer.
+- [Node.js](https://nodejs.org) 22.18 or newer.
 - The WebView2 runtime, which Windows 11 already has.
 
 ```powershell

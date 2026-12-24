@@ -17,7 +17,7 @@ Small fixes (a typo, a clear bug with a clear fix) can go straight to a pull req
 ## Set up
 
 You need Windows 10 or 11, [Rust](https://rustup.rs) (stable, with the Microsoft C++ build tools its installer offers),
-and [Node.js](https://nodejs.org) 20 or newer.
+and [Node.js](https://nodejs.org) 22.18 or newer.
 
 ```
 npm ci
@@ -28,7 +28,7 @@ npm run vite       # only the window, in a browser, with a made-up network (docs
 ## Before every pull request
 
 ```
-npm test             # Rust tests and the privacy check
+npm test             # Rust tests, window tests and the privacy check
 npm run lint         # clippy, with zero warnings
 npm run check:types  # TypeScript
 npm run check:format # formatting (fix it with: npm run format)

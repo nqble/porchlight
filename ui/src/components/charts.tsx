@@ -1,6 +1,7 @@
 // The device charts: the week timeline (one bar per device, striped where the PC was off) and the busy-hours heatmap.
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { DAY, HOUR, MIN, dur, offGaps, fmtDay, fmtHour, fmtTime, label, type Device, type Presence } from '../data/lib';
+import { dayIndex, hourStart, lastWeek } from '../data/days';
 import { useTip } from './tip';
 
 function useWidth<T extends HTMLElement>() {
@@ -40,7 +41,7 @@ export function Timeline({ devices, p, now }: { devices: Device[]; p: Presence; 
     const m = new Date(d);
     m.setHours(0, 0, 0, 0);
     const a = Math.max(m.getTime(), t0),
-      z = Math.min(m.getTime() + 6 * HOUR, now);
+      z = Math.min(m.setHours(6), now);
     if (z > a) nights.push([a, z]);
   }
   const ticks: number[] = [];
@@ -160,15 +161,12 @@ const RAMP = ['fill-seq-1', 'fill-seq-2', 'fill-seq-3', 'fill-seq-4', 'fill-seq-
 export function Heatmap({ p, now }: { p: Presence; now: number }) {
   const [ref, W] = useWidth<HTMLDivElement>();
   const tip = useTip();
-  const start = new Date(now - 6 * DAY);
-  start.setHours(0, 0, 0, 0);
-  const t0 = start.getTime();
+  const week = lastWeek(now);
   const cells: (number | null)[][] = Array.from({ length: 7 }, () => Array(24).fill(null));
   p.scans.forEach((s, i) => {
-    if (s.t < t0) return;
-    const d = Math.floor((s.t - t0) / DAY),
+    const d = dayIndex(s.t, week),
       h = new Date(s.t).getHours();
-    if (d >= 0 && d < 7) cells[d][h] = Math.max(cells[d][h] ?? 0, p.counts[i]);
+    if (d >= 0) cells[d][h] = Math.max(cells[d][h] ?? 0, p.counts[i]);
   });
   const max = Math.max(1, ...cells.flat().map((v) => v ?? 0));
   const LW = 44,
@@ -182,7 +180,7 @@ export function Heatmap({ p, now }: { p: Presence; now: number }) {
     <div ref={ref}>
       <svg width={W} height={H} role="img" aria-label="Devices online for each hour of the last 7 days">
         {cells.map((row, d) => {
-          const day = t0 + d * DAY;
+          const day = week[d].start;
           return (
             <g>
               <text x={0} y={d * (ch + gap) + ch / 2 + 4} class="fill-gray-500 text-[11px] dark:fill-neutral-400">
@@ -191,7 +189,9 @@ export function Heatmap({ p, now }: { p: Presence; now: number }) {
               {row.map((v, h) => {
                 const cx = LW + h * cw,
                   cy = d * (ch + gap),
-                  future = day + h * HOUR > now;
+                  begins = hourStart(week[d], h),
+                  // not here yet, or skipped when the clocks went forward
+                  blank = begins === null || begins > now;
                 return v === null ? (
                   <rect
                     x={cx + gap / 2}
@@ -199,9 +199,9 @@ export function Heatmap({ p, now }: { p: Presence; now: number }) {
                     width={cw - gap}
                     height={ch}
                     rx={3}
-                    class={future ? 'fill-transparent' : 'fill-gray-100 dark:fill-neutral-800/60'}
+                    class={blank ? 'fill-transparent' : 'fill-gray-100 dark:fill-neutral-800/60'}
                     onMouseMove={(e) =>
-                      !future &&
+                      !blank &&
                       tip.show(
                         e,
                         <>

@@ -104,6 +104,7 @@ porchlight/
 └── ui/                 the dashboard window
     ├── index.html  public/boot.js (applies the theme before the first paint)
     ├── dev/            your own network's dump for the preview (git ignores this folder)
+    ├── tests/          tests of the window's code (npm run test:window)
     └── src/
         ├── main.tsx  App.tsx  style.css (design tokens: brand, status and chart colors)
         ├── sections/       one file per part of the window: simple (the Simple view), advanced (the Advanced view's
@@ -112,8 +113,8 @@ porchlight/
         ├── components/     shared pieces: titlebar (the window's own title bar), help (the "?" next to alerts), ui
         │                   (cards, banners, tiles), charts, icons, logo, tip (tooltip)
         └── data/           api.ts (queries over the commands), bindings.ts (generated), lib.ts (types, formatting,
-                            presence), status.ts (what needs a look), dev-mock.ts + sample-network.ts (the browser
-                            preview's made-up network)
+                            presence), days.ts (calendar days and usual hours), status.ts (what needs a look),
+                            dev-mock.ts + sample-network.ts (the browser preview's made-up network)
 ```
 
 ## Where to start

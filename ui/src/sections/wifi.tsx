@@ -14,6 +14,7 @@ import {
   type Nearby,
   type Wifi,
 } from '../data/lib';
+import { lastWeek } from '../data/days';
 import { useTip } from '../components/tip';
 import { dnsAnswer } from '../data/status';
 import type { Page } from './advanced';
@@ -262,11 +263,7 @@ export function WifiSignal({ w, scanMinutes }: { w: Wifi; scanMinutes: number })
     prev = p.t;
   }
   const sameChannel = best ? w.nearby.filter((n) => !n.home && n.channel === best.channel).length : 0;
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const dd = new Date(now - (6 - i) * DAY);
-    dd.setHours(0, 0, 0, 0);
-    return dd.getTime();
-  });
+  const days = lastWeek(now).map((day) => day.start);
   return (
     <div ref={ref}>
       {best ? (
